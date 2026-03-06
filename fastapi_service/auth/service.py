@@ -1,8 +1,14 @@
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, Request
 import jwt
 from typing import Optional
+import os
 
-PUBLIC_KEY = ""
+KEYS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'keys')
+try:
+    with open(os.path.join(KEYS_DIR, 'public.pem'), 'rb') as f:
+        PUBLIC_KEY = f.read()
+except FileNotFoundError:
+    PUBLIC_KEY = b""
 
 def verify_jwt_token(token):
     try:
@@ -18,14 +24,15 @@ def verify_jwt_token(token):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token")
 
-def get_user(request):
-    auth_header: Optional[str] = request.headers.get("Authorization")
-    if not auth_header or not auth_header.startswith("Bearer "):
+def get_user(request: Request):
+    # Ищем токен только в куках (для фронтенда Django)
+    token = request.cookies.get("access_token")
+        
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing or invalid Authorization header")
+            detail="Missing or invalid authentication token")
     
-    token = auth_header.split(" ")[1]
     return verify_jwt_token(token)
 
 def check_permission(payload, required_permissions):

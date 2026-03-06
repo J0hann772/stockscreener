@@ -3,6 +3,7 @@ from django.contrib.auth import login
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import render, redirect
 from .forms import RegistrationForm
+from .utils import encode_jwt
 
 def login_view(request): # вход пользователя
     if request.method == 'POST': 
@@ -10,7 +11,17 @@ def login_view(request): # вход пользователя
         if form.is_valid():
             user = form.get_user()
             login(request, user)
-            return redirect('home')
+            
+            # Генерация JWT и установка Cookie
+            token = encode_jwt(user)
+            response = redirect('home')
+            response.set_cookie(
+                'access_token', 
+                token, 
+                httponly=True,  # Защита от XSS (недоступно из JS)
+                samesite='Lax'  # Защита от CSRF
+            )
+            return response
     else:
         form = AuthenticationForm()
     return render(request, 'users/login.html', {'form': form})
@@ -22,7 +33,17 @@ def register_view(request): # регистрация пользователя
         if form.is_valid():
             user = form.save()
             login(request, user)
-            return redirect("home")
+            
+            # Генерация JWT и установка Cookie
+            token = encode_jwt(user)
+            response = redirect('home')
+            response.set_cookie(
+                'access_token', 
+                token, 
+                httponly=True,
+                samesite='Lax'
+            )
+            return response
     else:
         form = RegistrationForm()
     return render(request, "users/register.html", {"form": form})
