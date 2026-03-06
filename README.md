@@ -59,9 +59,14 @@ DB_PORT=5432
 ```env
 DEBUG=True
 REDIS_URL=redis://redis:6379/0
+INTERNAL_API_KEY=default-internal-key-for-dev
 ```
 
 > **Почему три файла?** Docker Compose читает `${}` подстановки только из `.env`. Файлы `.env.django` и `.env.fastapi` передаются внутрь контейнеров через директиву `env_file`.
+
+### Внутренняя безопасность (Internal API Key)
+
+Для защиты общения между сервисами мы используем `INTERNAL_API_KEY`. Django сервис передает его в заголовке `X-Internal-Key`, а FastAPI проверяет его. Это гарантирует, что запросы на анализ акций приходят только от нашего бэкенда. По умолчанию используется значение `default-internal-key-for-dev`.
 
 ### Генерация RSA ключей (для аутентификации)
 

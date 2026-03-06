@@ -1,3 +1,39 @@
 from django.db import models
+from django.contrib.auth.models import User
 
-# Create your models here.
+class Strategy(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='strategies', verbose_name='Пользователь')
+    name = models.CharField(max_length=100, verbose_name='Название стратегии')
+    description = models.TextField(blank=True, verbose_name='Описание')
+    is_active = models.BooleanField(default=True, verbose_name='Активна')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата создания')
+
+    class Meta:
+        verbose_name = 'Стратегия'
+        verbose_name_plural = 'Стратегии'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.name} ({self.user.username})"
+
+class StrategyCondition(models.Model):
+    OPERATOR_CHOICES = [
+        ('>', 'Больше (>)'),
+        ('<', 'Меньше (<)'),
+        ('=', 'Равно (=)'),
+        ('cross_up', 'Пересечение снизу вверх'),
+        ('cross_down', 'Пересечение сверху вниз'),
+    ]
+
+    strategy = models.ForeignKey(Strategy, on_delete=models.CASCADE, related_name='conditions', verbose_name='Стратегия')
+    indicator = models.CharField(max_length=50, verbose_name='Индикатор')
+    params = models.JSONField(default=dict, blank=True, verbose_name='Параметры индикатора')
+    operator = models.CharField(max_length=20, choices=OPERATOR_CHOICES, verbose_name='Оператор')
+    value = models.FloatField(verbose_name='Значение для сравнения', null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Условие стратегии'
+        verbose_name_plural = 'Условия стратегии'
+
+    def __str__(self):
+        return f"{self.strategy.name} - {self.indicator} {self.operator} {self.value}"

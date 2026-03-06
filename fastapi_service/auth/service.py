@@ -35,6 +35,21 @@ def get_user(request: Request):
     
     return verify_jwt_token(token)
 
+def verify_internal_key(request: Request):
+    """
+    Проверяет, что запрос пришел от доверенного внутреннего микросервиса (Django),
+    у которого есть секретный X-Internal-Key.
+    """
+    internal_key = request.headers.get("X-Internal-Key")
+    expected_key = os.getenv("INTERNAL_API_KEY", "default-internal-key-for-dev") # В проде брать из .env
+    
+    if not internal_key or internal_key != expected_key:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Invalid or missing internal key"
+        )
+    return True
+
 def check_permission(payload, required_permissions):
     user_permissions = payload.get("permissions", [])
     if any(permission in user_permissions for permission in required_permissions):

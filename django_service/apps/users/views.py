@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect
 from .forms import RegistrationForm
 from .utils import encode_jwt
 
-def login_view(request): # вход пользователя
+def login_view(request):
     if request.method == 'POST': 
         form = AuthenticationForm(request, data=request.POST)
         if form.is_valid():
@@ -14,12 +14,12 @@ def login_view(request): # вход пользователя
             
             # Генерация JWT и установка Cookie
             token = encode_jwt(user)
-            response = redirect('home')
+            response = redirect('ticker_list')
             response.set_cookie(
                 'access_token', 
                 token, 
-                httponly=True,  # Защита от XSS (недоступно из JS)
-                samesite='Lax'  # Защита от CSRF
+                httponly=True,
+                samesite='Lax'
             )
             return response
     else:
@@ -27,7 +27,7 @@ def login_view(request): # вход пользователя
     return render(request, 'users/login.html', {'form': form})
 
 
-def register_view(request): # регистрация пользователя 
+def register_view(request):
     if request.method == "POST": 
         form = RegistrationForm(request.POST)
         if form.is_valid():
@@ -36,7 +36,7 @@ def register_view(request): # регистрация пользователя
             
             # Генерация JWT и установка Cookie
             token = encode_jwt(user)
-            response = redirect('home')
+            response = redirect('ticker_list')
             response.set_cookie(
                 'access_token', 
                 token, 
