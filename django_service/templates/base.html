@@ -15,6 +15,10 @@
                     <a class="nav-link" href="{% url 'ticker_list' %}">Тикеры</a>
                     <a class="nav-link" href="{% url 'strategy_list' %}">Стратегии</a>
                     <span class="nav-link text-muted">Вы вошли как {{ user.username }}</span>
+                    <form action="{% url 'logout' %}" method="post" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary nav-link">Выйти</button>
+                    </form>
                 {% else %}
                     <a class="nav-link" href="/auth/login/">Вход</a>
                     <a class="nav-link" href="/auth/register/">Регистрация</a>

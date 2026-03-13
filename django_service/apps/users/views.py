@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth.forms import AuthenticationForm
 from django.shortcuts import render, redirect
 from .forms import RegistrationForm
@@ -47,3 +47,10 @@ def register_view(request):
     else:
         form = RegistrationForm()
     return render(request, "users/register.html", {"form": form})
+
+
+def logout_view(request):
+    logout(request)
+    response = redirect('login')
+    response.delete_cookie('access_token')
+    return response
