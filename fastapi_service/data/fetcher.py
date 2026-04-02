@@ -12,8 +12,8 @@ class DataFetcher:
     Загрузка исторических котировок с Yahoo Finance с кэшированием в Redis.
     """
 
-    def __init__(self):
-        self.cache: RedisCache = RedisCache()
+    def __init__(self, cache: RedisCache | None = None):
+        self.cache = cache or RedisCache()
 
     def fetch(self, ticker: str, period: str = "12mo") -> pd.DataFrame:
         """
