@@ -1,3 +1,10 @@
+"""
+URL-маршруты для приложения tickers.
+
+Маршруты:
+    - /             — список тикеров + добавление нового
+    - /delete/<pk>/ — удаление тикера по ID
+"""
 from django.urls import path
 from . import views
 

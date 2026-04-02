@@ -1,5 +1,8 @@
 """
-Модуль для работы с Redis кэшем
+Модуль для работы с Redis кэшем.
+
+Кэширует рыночные данные (DataFrame) в Redis с TTL,
+чтобы не дёргать Yahoo Finance при каждом запросе.
 """
 import pickle
 from typing import Any, Optional
@@ -9,10 +12,18 @@ import redis
 
 class RedisCache:
     """
-    Класс RedisCache кэширует объекты Python в Redis с TTL и сериализует через pickle.
+    Кэш на основе Redis для хранения рыночных данных.
+
+    Сериализует объекты Python через pickle и хранит их
+    в Redis с автоматическим удалением по TTL (15 минут).
+
+    Attributes:
+        client (redis.Redis): клиент подключения к Redis.
+        ttl (int): время жизни кэша в секундах (по умолчанию 900).
     """
 
     def __init__(self):
+        """Создаёт подключение к Redis на стандартном порту."""
         self.client: redis.Redis = redis.Redis(
             host="redis",
             port=6379,
@@ -58,10 +69,13 @@ class RedisCache:
         """
         Сохраняет объект в Redis с TTL.
 
+        Объект сериализуется через pickle и сохраняется с
+        автоматическим удалением через self.ttl секунд.
+
         Args:
-            ticker (str): тикер акции
-            period (str): период данных
-            data (object): объект Python
+            ticker (str): тикер акции.
+            period (str): период данных.
+            data (object): объект Python для сохранения (обычно pd.DataFrame).
         """
         key = self._make_key(ticker, period)
 

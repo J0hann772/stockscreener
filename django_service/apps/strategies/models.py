@@ -1,7 +1,24 @@
+"""
+Модели для хранения торговых стратегий пользователей.
+
+Содержит модель Strategy (стратегия) и StrategyCondition (условие стратегии).
+Каждая стратегия принадлежит пользователю и может иметь несколько условий.
+"""
 from django.db import models
 from django.contrib.auth.models import User
 
+
 class Strategy(models.Model):
+    """
+    Торговая стратегия пользователя.
+
+    Attributes:
+        user (ForeignKey): пользователь-владелец стратегии.
+        name (str): название стратегии.
+        description (str): описание стратегии (необязательно).
+        is_active (bool): активна ли стратегия.
+        created_at (datetime): дата и время создания.
+    """
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='strategies', verbose_name='Пользователь')
     name = models.CharField(max_length=100, verbose_name='Название стратегии')
     description = models.TextField(blank=True, verbose_name='Описание')
@@ -14,9 +31,24 @@ class Strategy(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
+        """Возвращает название стратегии и имя пользователя."""
         return f"{self.name} ({self.user.username})"
 
+
 class StrategyCondition(models.Model):
+    """
+    Условие торговой стратегии.
+
+    Описывает одно правило: какой индикатор сравнивается
+    с каким значением и каким оператором (больше, меньше, пересечение и т.д.).
+
+    Attributes:
+        strategy (ForeignKey): стратегия, к которой относится условие.
+        indicator (str): название индикатора (например, 'rsi', 'ema').
+        params (dict): параметры индикатора в формате JSON.
+        operator (str): оператор сравнения (>, <, =, cross_up, cross_down).
+        value (float): значение для сравнения (необязательно).
+    """
     OPERATOR_CHOICES = [
         ('>', 'Больше (>)'),
         ('<', 'Меньше (<)'),
@@ -36,4 +68,5 @@ class StrategyCondition(models.Model):
         verbose_name_plural = 'Условия стратегии'
 
     def __str__(self):
+        """Возвращает строку вида: 'Название стратегии - индикатор оператор значение'."""
         return f"{self.strategy.name} - {self.indicator} {self.operator} {self.value}"

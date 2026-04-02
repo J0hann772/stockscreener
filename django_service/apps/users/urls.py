@@ -1,3 +1,11 @@
+"""
+URL-маршруты для приложения users.
+
+Маршруты:
+    - /login/    — вход в аккаунт
+    - /logout/   — выход из аккаунта
+    - /register/ — регистрация нового пользователя
+"""
 from django.urls import path
 from . import views
 

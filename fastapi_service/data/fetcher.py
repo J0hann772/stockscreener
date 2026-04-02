@@ -1,5 +1,7 @@
 """
-Модуль для работы с Yahoo Finance.
+Модуль для загрузки рыночных данных с Yahoo Finance.
+
+Использует Redis-кэш для ускорения повторных запросов.
 """
 import pandas as pd
 import yfinance as yf
@@ -9,15 +11,22 @@ from .cache import RedisCache
 
 class DataFetcher:
     """
-    Загрузка исторических котировок с Yahoo Finance с кэшированием в Redis.
+    Загрузчик исторических котировок с Yahoo Finance.
+
+    Сначала проверяет Redis-кэш. Если данных нет — скачивает
+    через yfinance и сохраняет в кэш.
+
+    Attributes:
+        cache (RedisCache): экземпляр кэша Redis.
     """
 
     def __init__(self):
+        """Создаёт загрузчик и подключается к Redis-кэшу."""
         self.cache: RedisCache = RedisCache()
 
     def fetch(self, ticker: str, period: str = "12mo") -> pd.DataFrame:
         """
-        Загружает исторические данные для заданного тикера и периода.
+        Загружает исторические данные для тикера.
 
         Сначала проверяет кэш Redis. Если данные есть — возвращает их.
         Если данных нет — скачивает через yfinance, сохраняет в кэш и возвращает.
@@ -49,5 +58,3 @@ class DataFetcher:
         self.cache.set(ticker, period, data)
 
         return data
-
-#pylint too-few-public-methods 9.33

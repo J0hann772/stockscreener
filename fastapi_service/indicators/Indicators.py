@@ -1,3 +1,10 @@
+"""
+Модуль технических индикаторов.
+
+Содержит классы для расчёта RSI, EMA, SMA, MACD, Bollinger Bands,
+ATR, Stochastic, OBV, CCI, ADX. Все индикаторы имеют единый интерфейс
+через базовый класс BaseIndicator и создаются через IndicatorFactory.
+"""
 from abc import ABC, abstractmethod
 import pandas as pd
 import pandas_ta as ta
@@ -5,42 +12,59 @@ from typing import Dict, Any, Optional, Union
 
 
 class BaseIndicator(ABC):
-    """Абстрактный базовый класс для всех индикаторов"""
+    """
+    Абстрактный базовый класс для всех индикаторов.
+
+    Определяет общий интерфейс: calculate() для расчёта
+    и last() для получения последнего значения.
+
+    Attributes:
+        config (dict): параметры индикатора (период, смещение и т.д.).
+        column_names (dict): имена колонок, добавленных в DataFrame.
+    """
 
     def __init__(self, config: Dict[str, Any] = None):
+        """
+        Инициализирует индикатор с конфигурацией.
+
+        Args:
+            config (dict, optional): параметры индикатора. По умолчанию пустой dict.
+        """
         self.config = config or {}
         self.column_names = {}  # Для хранения имен созданных колонок
 
     @abstractmethod
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
         """
-        Рассчитывает индикатор и добавляет его в DataFrame
+        Рассчитывает индикатор и добавляет его в DataFrame.
 
         Args:
-            df: DataFrame с ценами/объемами
+            df (pd.DataFrame): таблица с ценами (close, high, low, volume).
 
         Returns:
-            DataFrame с добавленным индикатором
+            pd.DataFrame: таблица с добавленными колонками индикатора.
         """
         pass
 
     @abstractmethod
     def last(self, df: pd.DataFrame) -> float:
         """
-        Возвращает последнее значение индикатора
+        Возвращает последнее значение индикатора.
 
         Args:
-            df: DataFrame с рассчитанным индикатором
+            df (pd.DataFrame): таблица с рассчитанным индикатором.
 
         Returns:
-            Последнее значение индикатора
+            float: последнее значение индикатора.
         """
         pass
 
 
 class RSIIndicator(BaseIndicator):
     """
-    Индекс относительной силы (Relative Strength Index)
+    Индекс относительной силы (Relative Strength Index).
+
+    Показывает перекупленность (>70) или перепроданность (<30) актива.
 
     Config:
         length: период расчета RSI (default: 14)
@@ -49,6 +73,15 @@ class RSIIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает RSI и добавляет колонку RSI_{length} в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонкой 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой RSI.
+        """
         length = self.config.get('length', 14)
         scalar = self.config.get('scalar', 100)
         drift = self.config.get('drift', 1)
@@ -67,13 +100,24 @@ class RSIIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение RSI.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным RSI.
+
+        Returns:
+            float: последнее значение RSI.
+        """
         col_name = self.column_names.get('main', 'RSI_14')
         return df[col_name].iloc[-1]
 
 
 class EMAIndicator(BaseIndicator):
     """
-    Экспоненциальное скользящее среднее (Exponential Moving Average)
+    Экспоненциальное скользящее среднее (Exponential Moving Average).
+
+    Сглаживает цену, отдавая больший вес последним значениям.
 
     Config:
         length: период EMA (default: 20)
@@ -81,6 +125,15 @@ class EMAIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает EMA и добавляет колонку EMA_{length} в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонкой 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой EMA.
+        """
         length = self.config.get('length', 20)
         offset = self.config.get('offset', 0)
 
@@ -97,13 +150,24 @@ class EMAIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение EMA.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным EMA.
+
+        Returns:
+            float: последнее значение EMA.
+        """
         col_name = self.column_names.get('main', 'EMA_20')
         return df[col_name].iloc[-1]
 
 
 class SMAIndicator(BaseIndicator):
     """
-    Простое скользящее среднее (Simple Moving Average)
+    Простое скользящее среднее (Simple Moving Average).
+
+    Среднее значение цены за указанный период.
 
     Config:
         length: период SMA (default: 20)
@@ -111,6 +175,15 @@ class SMAIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает SMA и добавляет колонку SMA_{length} в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонкой 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой SMA.
+        """
         length = self.config.get('length', 20)
         offset = self.config.get('offset', 0)
 
@@ -127,13 +200,25 @@ class SMAIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение SMA.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным SMA.
+
+        Returns:
+            float: последнее значение SMA.
+        """
         col_name = self.column_names.get('main', 'SMA_20')
         return df[col_name].iloc[-1]
 
 
 class MACDIndicator(BaseIndicator):
     """
-    MACD (Moving Average Convergence Divergence)
+    MACD (Moving Average Convergence Divergence).
+
+    Показывает разницу между быстрой и медленной EMA.
+    Создаёт три колонки: MACD линия, сигнальная линия и гистограмма.
 
     Config:
         fast: быстрый период (default: 12)
@@ -143,6 +228,18 @@ class MACDIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает MACD и добавляет три колонки в DataFrame.
+
+        Колонки: MACD_{fast}_{slow}_{signal},
+        MACD_{...}_SIGNAL, MACD_{...}_HIST.
+
+        Args:
+            df (pd.DataFrame): таблица с колонкой 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленными колонками MACD.
+        """
         fast = self.config.get('fast', 12)
         slow = self.config.get('slow', 26)
         signal = self.config.get('signal', 9)
@@ -169,13 +266,25 @@ class MACDIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение MACD линии.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным MACD.
+
+        Returns:
+            float: последнее значение MACD.
+        """
         col_name = self.column_names.get('main', 'MACD_12_26_9')
         return df[col_name].iloc[-1]
 
 
 class BollingerBandsIndicator(BaseIndicator):
     """
-    Полосы Боллинджера (Bollinger Bands)
+    Полосы Боллинджера (Bollinger Bands).
+
+    Показывает верхнюю, среднюю и нижнюю границы волатильности цены.
+    Создаёт пять колонок: нижняя, средняя, верхняя полоса, ширина и процент.
 
     Config:
         length: период расчета (default: 20)
@@ -184,6 +293,17 @@ class BollingerBandsIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает Bollinger Bands и добавляет 5 колонок в DataFrame.
+
+        Колонки: BB_{length}_{std}_LOWER, _MIDDLE, _UPPER, _WIDTH, _PERCENT.
+
+        Args:
+            df (pd.DataFrame): таблица с колонкой 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленными колонками BB.
+        """
         length = self.config.get('length', 20)
         std = self.config.get('std', 2)
         offset = self.config.get('offset', 0)
@@ -211,6 +331,15 @@ class BollingerBandsIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение средней полосы Боллинджера.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанными BB.
+
+        Returns:
+            float: последнее значение средней полосы.
+        """
         # Возвращаем последнее значение средней линии
         col_name = self.column_names.get('middle', 'BB_20_2_MIDDLE')
         return df[col_name].iloc[-1]
@@ -218,7 +347,9 @@ class BollingerBandsIndicator(BaseIndicator):
 
 class ATRIndicator(BaseIndicator):
     """
-    Средний истинный диапазон (Average True Range)
+    Средний истинный диапазон (Average True Range).
+
+    Показывает волатильность актива — средний размер свечи за период.
 
     Config:
         length: период ATR (default: 14)
@@ -227,6 +358,15 @@ class ATRIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает ATR и добавляет колонку ATR_{length} в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонками 'high', 'low', 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой ATR.
+        """
         length = self.config.get('length', 14)
         offset = self.config.get('offset', 0)
         mamode = self.config.get('mamode', 'rma')
@@ -247,13 +387,25 @@ class ATRIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение ATR.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным ATR.
+
+        Returns:
+            float: последнее значение ATR.
+        """
         col_name = self.column_names.get('main', 'ATR_14')
         return df[col_name].iloc[-1]
 
 
 class StochasticIndicator(BaseIndicator):
     """
-    Стохастический осциллятор (Stochastic Oscillator)
+    Стохастический осциллятор (Stochastic Oscillator).
+
+    Показывает положение цены относительно диапазона High-Low.
+    Создаёт две колонки: %K (быстрая) и %D (медленная).
 
     Config:
         k: период %K (default: 14)
@@ -263,6 +415,15 @@ class StochasticIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает Stochastic и добавляет колонки %K и %D в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонками 'high', 'low', 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленными колонками STOCH_K и STOCH_D.
+        """
         k = self.config.get('k', 14)
         d = self.config.get('d', 3)
         smooth_k = self.config.get('smooth_k', 3)
@@ -288,6 +449,15 @@ class StochasticIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение %K.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным Stochastic.
+
+        Returns:
+            float: последнее значение %K.
+        """
         # Возвращаем последнее значение %K
         col_name = self.column_names.get('k', 'STOCH_14_3_3_K')
         return df[col_name].iloc[-1]
@@ -295,13 +465,25 @@ class StochasticIndicator(BaseIndicator):
 
 class OBVIndicator(BaseIndicator):
     """
-    Балансовый объем (On-Balance Volume)
+    Балансовый объём (On-Balance Volume).
+
+    Показывает кумулятивный объём: растёт когда цена растёт,
+    падает когда цена падает.
 
     Config:
         offset: смещение (default: 0)
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает OBV и добавляет колонку OBV в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонками 'close' и 'volume'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой OBV.
+        """
         offset = self.config.get('offset', 0)
 
         obv = ta.obv(
@@ -317,13 +499,25 @@ class OBVIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение OBV.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным OBV.
+
+        Returns:
+            float: последнее значение OBV.
+        """
         col_name = self.column_names.get('main', 'OBV')
         return df[col_name].iloc[-1]
 
 
 class CCIIndicator(BaseIndicator):
     """
-    Индекс товарного канала (Commodity Channel Index)
+    Индекс товарного канала (Commodity Channel Index).
+
+    Измеряет отклонение цены от среднего. Значения выше +100
+    говорят о перекупленности, ниже -100 — о перепроданности.
 
     Config:
         length: период CCI (default: 20)
@@ -332,6 +526,15 @@ class CCIIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает CCI и добавляет колонку CCI_{length} в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонками 'high', 'low', 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленной колонкой CCI.
+        """
         length = self.config.get('length', 20)
         constant = self.config.get('constant', 0.015)
         offset = self.config.get('offset', 0)
@@ -352,13 +555,25 @@ class CCIIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение CCI.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным CCI.
+
+        Returns:
+            float: последнее значение CCI.
+        """
         col_name = self.column_names.get('main', 'CCI_20')
         return df[col_name].iloc[-1]
 
 
 class ADXIndicator(BaseIndicator):
     """
-    Индекс направленного движения (Average Directional Index)
+    Индекс направленного движения (Average Directional Index).
+
+    Показывает силу тренда (не направление). Значения выше 25
+    говорят о сильном тренде. Создаёт три колонки: ADX, DMP (+DI), DMN (-DI).
 
     Config:
         length: период ADX (default: 14)
@@ -366,6 +581,15 @@ class ADXIndicator(BaseIndicator):
     """
 
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
+        """
+        Рассчитывает ADX и добавляет колонки ADX, DMP и DMN в DataFrame.
+
+        Args:
+            df (pd.DataFrame): таблица с колонками 'high', 'low', 'close'.
+
+        Returns:
+            pd.DataFrame: таблица с добавленными колонками ADX.
+        """
         length = self.config.get('length', 14)
         offset = self.config.get('offset', 0)
 
@@ -389,14 +613,28 @@ class ADXIndicator(BaseIndicator):
         return df
 
     def last(self, df: pd.DataFrame) -> float:
+        """
+        Возвращает последнее значение ADX.
+
+        Args:
+            df (pd.DataFrame): таблица с рассчитанным ADX.
+
+        Returns:
+            float: последнее значение ADX.
+        """
         col_name = self.column_names.get('main', 'ADX_14')
         return df[col_name].iloc[-1]
 
 
 class IndicatorFactory:
-    """Фабрика для создания индикаторов"""
+    """
+    Фабрика для создания индикаторов по имени.
 
-    # Регистр доступных индикаторов
+    Содержит реестр всех доступных индикаторов.
+    Создаёт нужный индикатор через метод create().
+    """
+
+    # Словарь доступных индикаторов: ключ → класс
     REGISTRY = {
         'rsi': RSIIndicator,
         'ema': EMAIndicator,
@@ -415,17 +653,17 @@ class IndicatorFactory:
     @classmethod
     def create(cls, name: str, config: Dict[str, Any] = None) -> BaseIndicator:
         """
-        Создает экземпляр индикатора по имени
+        Создаёт экземпляр индикатора по имени.
 
         Args:
-            name: Имя индикатора (ключ из REGISTRY)
-            config: Конфигурация для индикатора
+            name (str): имя индикатора (ключ из REGISTRY, например 'rsi', 'ema').
+            config (dict, optional): параметры для индикатора.
 
         Returns:
-            Экземпляр класса индикатора
+            BaseIndicator: готовый экземпляр индикатора.
 
         Raises:
-            ValueError: Если индикатор с таким именем не найден
+            ValueError: если индикатор с таким именем не найден.
         """
         name = name.lower()
 

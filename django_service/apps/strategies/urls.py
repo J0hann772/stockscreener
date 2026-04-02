@@ -1,3 +1,11 @@
+"""
+URL-маршруты для приложения strategies.
+
+Маршруты:
+    - /              — список стратегий пользователя
+    - /new/          — создание новой стратегии
+    - /delete/<pk>/  — удаление стратегии по ID
+"""
 from django.urls import path
 from . import views
 
