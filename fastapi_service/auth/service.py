@@ -5,10 +5,9 @@
 извлечения пользователя из cookie, проверки внутренних
 ключей между микросервисами и проверки прав доступа.
 """
+import os
 from fastapi import HTTPException, status, Request
 import jwt
-from typing import Optional
-import os
 
 KEYS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'keys')
 try:
@@ -36,15 +35,15 @@ def verify_jwt_token(token):
     try:
         return jwt.decode(token, PUBLIC_KEY, algorithms=["RS256"])
 
-    except jwt.ExpiredSignatureError:
+    except jwt.ExpiredSignatureError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Token expired")
-    
-    except jwt.InvalidTokenError:
+            detail="Token expired") from exc
+
+    except jwt.InvalidTokenError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid token")
+            detail="Invalid token") from exc
 
 
 def get_user(request: Request):
@@ -64,12 +63,12 @@ def get_user(request: Request):
     """
     # Ищем токен только в куках (для фронтенда Django)
     token = request.cookies.get("access_token")
-        
+
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Missing or invalid authentication token")
-    
+
     return verify_jwt_token(token)
 
 
@@ -90,8 +89,8 @@ def verify_internal_key(request: Request):
         HTTPException: 403 если ключ отсутствует или невалиден.
     """
     internal_key = request.headers.get("X-Internal-Key")
-    expected_key = os.getenv("INTERNAL_API_KEY", "default-internal-key-for-dev") # В проде брать из .env
-    
+    expected_key = os.getenv("INTERNAL_API_KEY", "default-internal-key-for-dev")#В проде из .env
+
     if not internal_key or internal_key != expected_key:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -117,7 +116,7 @@ def check_permission(payload, required_permissions):
     user_permissions = payload.get("permissions", [])
     if any(permission in user_permissions for permission in required_permissions):
         return True
-    
+
     raise HTTPException(
         status_code=status.HTTP_403_FORBIDDEN,
         detail="You don't have enough rights")
