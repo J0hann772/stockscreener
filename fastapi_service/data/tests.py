@@ -44,7 +44,7 @@ class TestDataFetcher(unittest.TestCase):
             pd.testing.assert_frame_equal(result, fake_df)
 
     def test_first_cache_second_yfinance(self):
-        """Проверяет, что ервый вызов -> yfinance, а второй -> Redis."""
+        """Проверяет, что первый вызов -> yfinance, а второй -> Redis."""
         cache = MagicMock()
         fake_df = pd.DataFrame({"Close": [1, 2, 3]})
         cache.get.side_effect = [None, fake_df]
