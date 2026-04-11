@@ -14,8 +14,8 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
-from django.contrib import admin
 from django.urls import path, include
+from django.views.generic import TemplateView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -23,4 +23,9 @@ urlpatterns = [
     path('api/tickers/', include("apps.tickers.urls")),
     path('api/strategies/', include("apps.strategies.urls")),
     path('api/', include("apps.analysis.urls")),
+    path('', TemplateView.as_view(template_name='index.html'), name='index'),
+    path('auth/', include('apps.users.urls')),
+    path('tickers/', include('apps.tickers.urls')),
+    path('strategies/', include('apps.strategies.urls')),
+    path('analysis/', include('apps.analysis.urls')),
 ]

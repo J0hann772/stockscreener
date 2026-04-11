@@ -1,0 +1,7 @@
+SECRET_KEY=django-insecure-abcdef1234567890
+DEBUG=True
+DB_NAME=my_db
+DB_USER=db_user
+DB_PASSWORD=pass123
+DB_HOST=postgres
+DB_PORT=5432

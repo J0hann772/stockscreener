@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Тикеры{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h3>Мои тикеры</h3>
+    <button class="btn btn-primary-custom" data-bs-toggle="modal" data-bs-target="#addTickerModal">+ Добавить тикер</button>
+</div>
+<div class="table-responsive">
+    <table class="table table-custom">
+        <thead><tr><th>Символ</th><th>Дата добавления</th><th>Действия</th></tr></thead>
+        <tbody>
+            {% for ticker in tickers %}
+            <tr>
+                <td class="ticker-symbol">{{ ticker.symbol }}</td>
+                <td>{{ ticker.added_at|date:"d.m.Y H:i" }}</td>
+                <td>
+                    <form action="{% url 'delete_ticker' ticker.id %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="3" class="text-center">Нет тикеров. Добавьте первый!</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<div class="text-muted mt-2">Всего тикеров: {{ tickers|length }} / 50</div>
+
+<!-- Модалка добавления -->
+<div class="modal fade" id="addTickerModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'ticker_list' %}">
+                {% csrf_token %}
+                <div class="modal-header"><h5 class="modal-title">Добавить тикер</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Символ (например, AAPL)</label>
+                        {{ form.symbol }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary-custom">Добавить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

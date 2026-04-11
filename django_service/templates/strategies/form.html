@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Редактирование{% else %}Создание{% endif %} стратегии{% endblock %}
+{% block content %}
+<div class="form-card p-4">
+    <h3>{% if form.instance.pk %}Редактирование{% else %}Создание{% endif %} стратегии</h3>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <hr>
+        <h5>Условия стратегии</h5>
+        {{ formset.management_form }}
+        <div id="conditions-container">
+            {% for cond_form in formset %}
+            <div class="condition-card">
+                {{ cond_form.as_p }}
+                {% if formset.can_delete %}<label>{{ cond_form.DELETE.label }} {{ cond_form.DELETE }}</label>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <button type="button" id="add-condition" class="btn btn-outline-custom mt-2">+ Добавить условие</button>
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary-custom">Сохранить стратегию</button>
+            <a href="{% url 'strategy_list' %}" class="btn btn-outline-custom">Отмена</a>
+        </div>
+    </form>
+</div>
+<script>
+    document.getElementById('add-condition')?.addEventListener('click', function() {
+        let totalForms = document.getElementById('id_conditions-TOTAL_FORMS');
+        let idx = parseInt(totalForms.value);
+        let newForm = document.querySelector('.condition-card').cloneNode(true);
+        newForm.innerHTML = newForm.innerHTML.replace(/conditions-\d+-/g, `conditions-${idx}-`);
+        newForm.querySelectorAll('input, select, textarea').forEach(el => {
+            if (el.name) el.name = el.name.replace(/conditions-\d+-/, `conditions-${idx}-`);
+            if (el.id) el.id = el.id.replace(/conditions-\d+-/, `conditions-${idx}-`);
+        });
+        document.getElementById('conditions-container').appendChild(newForm);
+        totalForms.value = idx + 1;
+    });
+</script>
+{% endblock %}
