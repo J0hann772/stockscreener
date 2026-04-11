@@ -1,4 +1,16 @@
 /* ========== БАЗОВЫЕ ПЕРЕМЕННЫЕ ========== */
+html, body {
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
 :root,
 [data-bs-theme="light"] {
     --bg-body: #f5f7fb;
@@ -160,7 +172,7 @@ input:focus, select:focus, textarea:focus {
 .negative { color: #b91c1c; }
 
 /* Футер */
-.footer {
+footer {
     text-align: center;
     font-size: 0.75rem;
     color: var(--footer-text);
