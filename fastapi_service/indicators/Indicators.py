@@ -12,6 +12,7 @@ from typing import Dict, Any, Optional, Union
 
 
 class BaseIndicator(ABC):
+    """Абстрактный базовый класс для всех индикаторов"""
     """
     Абстрактный базовый класс для всех индикаторов.
 
@@ -36,9 +37,11 @@ class BaseIndicator(ABC):
     @abstractmethod
     def calculate(self, df: pd.DataFrame) -> pd.DataFrame:
         """
+        Рассчитывает индикатор и добавляет его в DataFrame
         Рассчитывает индикатор и добавляет его в DataFrame.
 
         Args:
+            df: DataFrame с ценами/объемами
             df (pd.DataFrame): таблица с ценами (close, high, low, volume).
 
         Returns:
@@ -49,13 +52,13 @@ class BaseIndicator(ABC):
     @abstractmethod
     def last(self, df: pd.DataFrame) -> float:
         """
-        Возвращает последнее значение индикатора.
+        Возвращает последнее значение индикатора
 
         Args:
-            df (pd.DataFrame): таблица с рассчитанным индикатором.
+            df: DataFrame с рассчитанным индикатором
 
         Returns:
-            float: последнее значение индикатора.
+            Последнее значение индикатора
         """
         pass
 
@@ -65,6 +68,7 @@ class RSIIndicator(BaseIndicator):
     Индекс относительной силы (Relative Strength Index).
 
     Показывает перекупленность (>70) или перепроданность (<30) актива.
+    Индекс относительной силы (Relative Strength Index)
 
     Config:
         length: период расчета RSI (default: 14)
@@ -115,9 +119,6 @@ class RSIIndicator(BaseIndicator):
 
 class EMAIndicator(BaseIndicator):
     """
-    Экспоненциальное скользящее среднее (Exponential Moving Average).
-
-    Сглаживает цену, отдавая больший вес последним значениям.
 
     Config:
         length: период EMA (default: 20)
@@ -653,7 +654,7 @@ class IndicatorFactory:
     @classmethod
     def create(cls, name: str, config: Dict[str, Any] = None) -> BaseIndicator:
         """
-        Создаёт экземпляр индикатора по имени.
+        Создает экземпляр индикатора по имени
 
         Args:
             name (str): имя индикатора (ключ из REGISTRY, например 'rsi', 'ema').
@@ -663,7 +664,7 @@ class IndicatorFactory:
             BaseIndicator: готовый экземпляр индикатора.
 
         Raises:
-            ValueError: если индикатор с таким именем не найден.
+            ValueError: Если индикатор с таким именем не найден
         """
         name = name.lower()
 
