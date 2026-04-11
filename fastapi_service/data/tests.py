@@ -7,8 +7,8 @@ import pickle
 from unittest.mock import MagicMock, patch
 import pandas as pd
 
-from data.cache import RedisCache
-from data.fetcher import DataFetcher
+from .cache import RedisCache
+from .fetcher import DataFetcher
 
 
 class TestDataFetcher(unittest.TestCase):
