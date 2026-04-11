@@ -1,14 +1,49 @@
-/* Кастомные стили для MarketView */
+/* ========== БАЗОВЫЕ ПЕРЕМЕННЫЕ ========== */
+:root,
+[data-bs-theme="light"] {
+    --bg-body: #f5f7fb;
+    --text-color: #1a1f2e;
+    --card-bg: #ffffff;
+    --card-border: #eef2f6;
+    --navbar-bg: #ffffff;
+    --navbar-shadow: rgba(0,0,0,0.05);
+    --input-bg: #ffffff;
+    --input-border: #e2e8f0;
+    --table-header-bg: #fafcff;
+    --footer-text: #7e8b9c;
+    --btn-outline-border: #cbd5e1;
+    --btn-outline-hover: #f8fafc;
+}
+
+[data-bs-theme="dark"] {
+    --bg-body: #0f172a;
+    --text-color: #eef2ff;
+    --card-bg: #1e293b;
+    --card-border: #334155;
+    --navbar-bg: #0f172a;
+    --navbar-shadow: rgba(0,0,0,0.3);
+    --input-bg: #0f172a;
+    --input-border: #475569;
+    --table-header-bg: #1e293b;
+    --footer-text: #94a3b8;
+    --btn-outline-border: #475569;
+    --btn-outline-hover: #334155;
+}
+
+/* Глобальные стили */
 body {
-    background: #f5f7fb;
+    background-color: var(--bg-body) !important;
+    color: var(--text-color) !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    color: #1a1f2e;
+    transition: background-color 0.3s, color 0.3s;
 }
+
+/* Navbar */
 .navbar {
-    background: white !important;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    padding: 0.75rem 1rem;
+    background-color: var(--navbar-bg) !important;
+    box-shadow: 0 1px 3px var(--navbar-shadow);
 }
+
 .navbar-brand {
     font-weight: 700;
     font-size: 1.5rem;
@@ -17,26 +52,53 @@ body {
     background-clip: text;
     color: transparent;
 }
-.navbar-brand small {
-    font-size: 0.75rem;
-    color: #5a6874;
-    font-weight: normal;
-}
+
 .nav-link {
-    font-weight: 500;
-    color: #4b5565 !important;
+    color: var(--text-color) !important;
 }
 .nav-link.active {
     color: #1f3a6b !important;
     border-bottom: 2px solid #1f3a6b;
 }
+
 .user-avatar {
     background: #eef2ff;
     border-radius: 40px;
     padding: 5px 12px;
     font-weight: 500;
     cursor: pointer;
+    color: #1a1f2e;
 }
+[data-bs-theme="dark"] .user-avatar {
+    background: #334155;
+    color: #eef2ff;
+}
+
+/* Карточки, формы, таблицы */
+.stat-card, .form-card, .strategy-card, .card-dashboard {
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--card-border) !important;
+    border-radius: 24px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03), 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.table-custom {
+    background-color: var(--card-bg) !important;
+    border-radius: 24px;
+    overflow: hidden;
+    width: 100%;
+}
+.table-custom th {
+    background-color: var(--table-header-bg) !important;
+    color: var(--text-color);
+    border-bottom: 1px solid var(--card-border);
+}
+.table-custom td {
+    border-bottom: 1px solid var(--card-border);
+    color: var(--text-color);
+}
+
+/* Кнопки */
 .btn-primary-custom {
     background: #0f172a;
     border: none;
@@ -49,87 +111,64 @@ body {
     background: #1e2a44;
 }
 .btn-outline-custom {
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--btn-outline-border);
     border-radius: 40px;
     padding: 0.3rem 1rem;
     font-weight: 500;
     background: transparent;
+    color: var(--text-color);
 }
 .btn-outline-custom:hover {
-    background: #f8fafc;
+    background: var(--btn-outline-hover);
 }
-.form-card, .card-dashboard, .strategy-card {
-    background: white;
-    border: none;
-    border-radius: 24px;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03), 0 1px 3px rgba(0,0,0,0.05);
+
+/* Поля ввода */
+input, select, textarea {
+    background-color: var(--input-bg) !important;
+    border: 1px solid var(--input-border) !important;
+    border-radius: 12px;
+    padding: 10px 14px;
+    width: 100%;
+    color: var(--text-color) !important;
 }
-.stat-card {
-    background: white;
-    border-radius: 24px;
-    padding: 1.25rem;
-    border: 1px solid #eef2f6;
-    height: 100%;
+input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #1f3a6b !important;
 }
+
+/* Статистика */
 .stat-title {
     font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.03em;
     color: #5f6c7a;
 }
+[data-bs-theme="dark"] .stat-title {
+    color: #94a3b8;
+}
 .stat-value {
     font-size: 1.8rem;
     font-weight: 700;
     color: #0f172a;
 }
-.table-custom {
-    background: white;
-    border-radius: 24px;
-    overflow: hidden;
-    border-collapse: separate;
-    border-spacing: 0;
-    width: 100%;
+[data-bs-theme="dark"] .stat-value {
+    color: #eef2ff;
 }
-.table-custom th {
-    background: #fafcff;
-    border-bottom: 1px solid #eef2f6;
-    padding: 1rem 1.25rem;
-    font-weight: 600;
-}
-.table-custom td {
-    padding: 1rem 1.25rem;
-    border-bottom: 1px solid #f0f3f8;
-}
-.positive {
-    color: #2c7a4d;
-}
-.negative {
-    color: #b91c1c;
-}
-.condition-card {
-    background: #f9fafc;
-    border-left: 3px solid #2c7a4d;
-    border-radius: 20px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-}
-.strategy-card {
-    padding: 1.25rem;
-    border: 1px solid #eef2f6;
-    transition: 0.2s;
-    height: 100%;
-}
-.strategy-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 20px -12px rgba(0,0,0,0.1);
-}
+
+/* Цвета изменений */
+.positive { color: #2c7a4d; }
+.negative { color: #b91c1c; }
+
+/* Футер */
 .footer {
     text-align: center;
     font-size: 0.75rem;
-    color: #7e8b9c;
+    color: var(--footer-text);
     margin-top: 3rem;
     padding: 1rem;
 }
+
+/* Адаптивность */
 @media (max-width: 768px) {
     .stat-value { font-size: 1.4rem; }
     .table-custom th, .table-custom td { padding: 0.75rem; }

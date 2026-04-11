@@ -7,10 +7,27 @@
             <h3 class="text-center mb-4">Регистрация</h3>
             <form method="post">
                 {% csrf_token %}
-                {{ form.as_p }}
+                <div class="mb-3">
+                    <label for="id_username" class="form-label">Имя пользователя</label>
+                    <input type="text" name="username" id="id_username" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="id_email" class="form-label">Email</label>
+                    <input type="email" name="email" id="id_email" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="id_password1" class="form-label">Пароль</label>
+                    <input type="password" name="password1" id="id_password1" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="id_password2" class="form-label">Подтверждение пароля</label>
+                    <input type="password" name="password2" id="id_password2" class="form-control" required>
+                </div>
                 <button type="submit" class="btn btn-primary-custom w-100">Зарегистрироваться</button>
             </form>
-            <div class="text-center mt-3">Уже есть аккаунт? <a href="{% url 'login' %}">Войдите</a></div>
+            <div class="text-center mt-3">
+                Уже есть аккаунт? <a href="{% url 'login' %}">Войдите</a>
+            </div>
         </div>
     </div>
 </div>
