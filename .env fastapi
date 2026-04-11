@@ -1,3 +1,0 @@
-DEBUG=True
-REDIS_URL=redis://redis:6379/0
-INTERNAL_API_KEY=devapikey123
