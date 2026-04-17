@@ -131,7 +131,7 @@
                             <i class="bi bi-person-circle"></i> {{ user.username }}
                         </div>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="#">Профиль</a></li>
+                            <li><a class="dropdown-item" href="{% url 'profile' %}">Профиль</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{% url 'logout' %}" method="post" style="display: inline;">
@@ -163,7 +163,9 @@
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
 
     <script src="{% static 'js/main.js' %}"></script>
-
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="toastContainer" class="toast-container"></div>
+</div>
     {% block extra_js %}{% endblock %}
 </body>
 </html>
