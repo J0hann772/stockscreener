@@ -1,7 +1,7 @@
 from fastapi import FastAPI, Depends, HTTPException
 from auth.service import get_user
-from schemas.analyze_engine import analyze_tickers
-from schemas.schemas import AnalyzeRequest, AnalyzeResponse, TickerResult, analyze_tickers_async
+from schemas.analyze_engine import analyze_tickers_async
+from schemas.schemas import AnalyzeRequest, AnalyzeResponse, TickerResult
 
 
 app = FastAPI()
