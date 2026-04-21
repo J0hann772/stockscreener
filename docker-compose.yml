@@ -28,6 +28,20 @@ services:
     networks:
       - internal
 
+  celery_worker:
+    build:
+      context: ./fastapi_service
+      dockerfile: Dockerfile
+    command: celery -A worker.celery_app worker --loglevel=info -c 4
+    env_file: .env.fastapi
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      redis:
+        condition: service_started
+    networks:
+      - internal
+
   postgres:
     image: postgres:15
     environment:

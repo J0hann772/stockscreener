@@ -44,6 +44,9 @@ JWT_TTL_MINUTES = 60 * 24 # 1 day
 # Ключ для общения между Django и FastAPI
 INTERNAL_API_KEY = os.getenv('INTERNAL_API_KEY', 'default-internal-key-for-dev')
 
+# URL FastAPI-сервиса (внутренняя сеть Docker)
+FASTAPI_URL = os.getenv('FASTAPI_URL', 'http://fastapi:8001')
+
 LOGIN_URL = 'login'
 
 

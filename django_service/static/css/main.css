@@ -121,6 +121,7 @@ body {
 }
 .btn-primary-custom:hover {
     background: #1e2a44;
+    color: white;
 }
 .btn-outline-custom {
     border: 1px solid var(--btn-outline-border);

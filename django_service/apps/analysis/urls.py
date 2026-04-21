@@ -3,4 +3,8 @@ from . import views
 
 urlpatterns = [
     path('run/', views.run_analysis, name='analysis_run'),
+    path('api/run/', views.api_run_analysis, name='analysis_api_run'),
+    path('api/status/', views.api_status_analysis, name='analysis_api_status'),
+    path('history/clear/', views.clear_history, name='analysis_clear_history'),
+    path('history/<int:pk>/delete/', views.delete_run, name='analysis_delete_run'),
 ]

@@ -500,7 +500,7 @@ function renderOrGroups() {
     groupEl.dataset.groupId = gid;
 
     const labelHtml = `<div class="or-group-label">OR-группа #${visualIndex} — хотя бы одно из</div>`;
-    const removeGroupBtn = `<button type="button" class="btn btn-sm btn-outline-danger float-end" style="font-size:0.75rem" onclick="removeOrGroup(${gid})">Удалить группу</button>`;
+    const removeGroupBtn = `<button type="button" class="btn btn-sm text-danger border-0" style="position: absolute; top: -14px; right: 1rem; background: var(--bs-body-bg); padding: 2px 8px; font-weight: 500; font-size: 0.75rem;" onclick="removeOrGroup(${gid})"><i class="bi bi-x-lg me-1"></i>Удалить группу</button>`;
     const condContainer = document.createElement('div');
     condContainer.id = `or-group-${gid}`;
     groupConds.forEach(cond => condContainer.appendChild(buildCondCard(cond, true)));
