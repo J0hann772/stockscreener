@@ -16,13 +16,10 @@ class Profile(models.Model):
         verbose_name_plural = 'Профили'
 
 @receiver(post_save, sender=User)
-def create_user_profile(sender, instance, created, **kwargs):
+def create_or_update_user_profile(sender, instance, created, **kwargs):
     if created:
         Profile.objects.create(user=instance)
-
-@receiver(post_save, sender=User)
-def save_user_profile(sender, instance, **kwargs):
-    if hasattr(instance, 'profile'):
-        instance.profile.save()
     else:
-        Profile.objects.create(user=instance)
+        # Для обновления пользователя (если профиль по какой-то причине отсутствует)
+        Profile.objects.get_or_create(user=instance)
+        instance.profile.save()
