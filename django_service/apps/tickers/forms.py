@@ -16,7 +16,7 @@ class TickerForm(forms.ModelForm):
     class Meta:
         model = Ticker
         fields = ['symbol']
-        
+
     def clean_symbol(self):
         """
         Приводит символ тикера к верхнему регистру.

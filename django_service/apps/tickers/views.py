@@ -25,7 +25,7 @@ def ticker_list(request):
         HttpResponse: страница со списком тикеров и формой добавления.
     """
     tickers = Ticker.objects.filter(user=request.user)
-    
+
     if request.method == 'POST':
         form = TickerForm(request.POST)
         if form.is_valid():
@@ -35,7 +35,7 @@ def ticker_list(request):
             return redirect('ticker_list')
     else:
         form = TickerForm()
-        
+
     return render(request, 'tickers/list.html', {'tickers': tickers, 'form': form})
 
 
@@ -54,6 +54,13 @@ def delete_ticker(request, pk):
     Returns:
         HttpResponse: редирект на список тикеров.
     """
+    ticker = get_object_or_404(Ticker, pk=pk, user=request.user)
+    if request.method == 'POST':
+        ticker.delete()
+    return redirect('ticker_list')
+
+@login_required
+def delete_ticker(request, pk):
     ticker = get_object_or_404(Ticker, pk=pk, user=request.user)
     if request.method == 'POST':
         ticker.delete()

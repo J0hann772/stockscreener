@@ -28,7 +28,8 @@ def encode_jwt(user):
         'exp': datetime.datetime.utcnow() + datetime.timedelta(minutes=getattr(settings, 'JWT_TTL_MINUTES', 60 * 24)),
         'iat': datetime.datetime.utcnow()
     }
-    
+    token = jwt.encode(payload, settings.JWT_PRIVATE_KEY, algorithm='RS256')
+
     # Для RS256 нужен приватный ключ
     token = jwt.encode(
         payload,

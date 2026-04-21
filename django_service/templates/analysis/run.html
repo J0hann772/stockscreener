@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Анализ{% endblock %}
+{% block content %}
+<div class="form-card p-4">
+    <h3>Анализ рынка</h3>
+    <div class="mb-3">
+        <label class="form-label">Выберите стратегию</label>
+        <select id="strategySelect" class="form-select">
+            {% for strategy in strategies %}
+            <option value="{{ strategy.id }}" {% if selected_strategy == strategy.id %}selected{% endif %}>{{ strategy.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button id="runAnalysisBtn" class="btn btn-primary-custom">Запустить анализ</button>
+</div>
+
+<div id="resultsBlock" style="display:none;" class="mt-4">
+    <h4>Результаты</h4>
+    <div class="table-responsive">
+        <table class="table table-custom">
+            <thead><tr><th>Ticker</th><th>Цена</th><th>Δ%</th><th>RSI</th><th>SMA Crossover</th><th>Объём</th></tr></thead>
+            <tbody id="resultsTableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    document.getElementById('runAnalysisBtn').addEventListener('click', function() {
+        let strategyId = document.getElementById('strategySelect').value;
+        fetch(`/api/analyze/?strategy=${strategyId}`, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken'),
+                'Content-Type': 'application/json'
+            },
+            credentials: 'same-origin'
+        })
+        .then(response => response.json())
+        .then(data => {
+            let resultsDiv = document.getElementById('resultsBlock');
+            let tbody = document.getElementById('resultsTableBody');
+            tbody.innerHTML = '';
+            if (!data.matched || data.matched.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center">Нет совпадений</td></tr>';
+            } else {
+                data.matched.forEach(t => {
+                    let row = `<tr>
+                        <td class="ticker-symbol">${t.symbol}</td>
+                        <td>${t.price || '—'}</td>
+                        <td class="${t.change_pct >= 0 ? 'positive' : 'negative'}">${t.change_pct || '—'}</td>
+                        <td>${t.indicators?.rsi || '—'}</td>
+                        <td>${t.indicators?.sma_cross || '—'}</td>
+                        <td>${t.volume || '—'}</td>
+                    </tr>`;
+                    tbody.insertAdjacentHTML('beforeend', row);
+                });
+            }
+            resultsDiv.style.display = 'block';
+        })
+        .catch(err => alert('Ошибка при анализе'));
+    });
+</script>
+{% endblock %}

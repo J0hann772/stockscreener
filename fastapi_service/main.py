@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends
 from auth.service import get_user
 from schemas.analyze_engine import analyze_tickers_async
 from schemas.schemas import AnalyzeRequest, AnalyzeResponse, TickerResult

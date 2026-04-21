@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Редактирование{% else %}Создание{% endif %} стратегии{% endblock %}
+{% block content %}
+<div class="form-card p-4">
+    <h3>{% if form.instance.pk %}Редактирование{% else %}Создание{% endif %} стратегии</h3>
+    <form method="post" id="strategyForm">
+        {% csrf_token %}
+
+        <div class="mb-3">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+        </div>
+        <div class="mb-3">
+            {{ form.description.label_tag }}
+            {{ form.description }}
+        </div>
+        <div class="mb-3 form-check">
+            {{ form.is_active }}
+            <label class="form-check-label" for="{{ form.is_active.id_for_label }}">Активна</label>
+        </div>
+
+        <hr>
+        <h5>Условия стратегии</h5>
+        {{ formset.management_form }}
+        <div id="conditions-container">
+            {% for cond_form in formset %}
+            <div class="condition-card" data-condition-index="{{ forloop.counter0 }}">
+                <div class="condition-fields">
+                    {{ cond_form.id }}
+                    {% for field in cond_form.visible_fields %}
+                        {% if field.name != 'DELETE' %}
+                            <div class="mb-2">
+                                {{ field.label_tag }}
+                                {{ field }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    <div style="display: none;">
+                        {{ cond_form.DELETE }}
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger delete-condition">Удалить</button>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <template id="empty-condition-template">
+            <div class="condition-card" data-condition-index="__prefix__">
+                <div class="condition-fields">
+                    {% for field in formset.empty_form.visible_fields %}
+                        {% if field.name != 'DELETE' %}
+                            <div class="mb-2">
+                                <label for="id_conditions-__prefix__-{{ field.name }}">{{ field.label }}</label>
+                                {{ field }}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    <div style="display: none;">
+                        {{ formset.empty_form.DELETE }}
+                    </div>
+                </div>
+                <div class="mt-2">
+                    <button type="button" class="btn btn-sm btn-outline-danger delete-condition">Удалить</button>
+                </div>
+            </div>
+        </template>
+
+        <button type="button" id="add-condition" class="btn btn-outline-custom mt-2">+ Добавить условие</button>
+        <div class="mt-4">
+            <button type="submit" class="btn btn-primary-custom">Сохранить стратегию</button>
+            <a href="{% url 'strategy_list' %}" class="btn btn-outline-custom">Отмена</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (function() {
+        const conditionsContainer = document.getElementById('conditions-container');
+        const totalForms = document.getElementById('id_conditions-TOTAL_FORMS');
+        const template = document.getElementById('empty-condition-template');
+
+        function updateIndices() {
+            const conditionCards = document.querySelectorAll('.condition-card');
+            for (let i = 0; i < conditionCards.length; i++) {
+                const card = conditionCards[i];
+                card.setAttribute('data-condition-index', i);
+                const inputs = card.querySelectorAll('input, select, textarea');
+                inputs.forEach(input => {
+                    const name = input.getAttribute('name');
+                    if (name && name.includes('conditions-')) {
+                        const newName = name.replace(/conditions-\d+-/, `conditions-${i}-`);
+                        input.setAttribute('name', newName);
+                    }
+                    const id = input.getAttribute('id');
+                    if (id && id.includes('conditions-')) {
+                        const newId = id.replace(/conditions-\d+-/, `conditions-${i}-`);
+                        input.setAttribute('id', newId);
+                    }
+                });
+                const labels = card.querySelectorAll('label');
+                labels.forEach(label => {
+                    const htmlFor = label.getAttribute('for');
+                    if (htmlFor && htmlFor.includes('conditions-')) {
+                        const newFor = htmlFor.replace(/conditions-\d+-/, `conditions-${i}-`);
+                        label.setAttribute('for', newFor);
+                    }
+                });
+                const deleteCheckbox = card.querySelector('input[name$="-DELETE"]');
+                if (deleteCheckbox) {
+                    deleteCheckbox.setAttribute('name', `conditions-${i}-DELETE`);
+                    deleteCheckbox.setAttribute('id', `id_conditions-${i}-DELETE`);
+                }
+            }
+            totalForms.value = conditionCards.length;
+        }
+
+        function deleteCondition(button) {
+            const card = button.closest('.condition-card');
+            const deleteCheckbox = card.querySelector('input[type="checkbox"][name$="-DELETE"]');
+            if (deleteCheckbox) {
+                deleteCheckbox.checked = true;
+            }
+            card.remove();
+            updateIndices();
+        }
+
+        function addCondition() {
+            if (!template) return;
+            const newIndex = parseInt(totalForms.value);
+            const clone = template.content.cloneNode(true);
+            const html = clone.firstElementChild.outerHTML.replace(/__prefix__/g, newIndex);
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = html;
+            const newCard = tempDiv.firstElementChild;
+
+            newCard.querySelectorAll('input, select, textarea').forEach(field => {
+                if (field.type !== 'checkbox' || field.name.includes('-DELETE')) {
+                    field.value = '';
+                }
+                if (field.type === 'checkbox' && field.name.includes('-DELETE')) {
+                    field.checked = false;
+                }
+            });
+
+            const delBtn = newCard.querySelector('.delete-condition');
+            if (delBtn) {
+                delBtn.addEventListener('click', () => deleteCondition(delBtn));
+            }
+
+            conditionsContainer.appendChild(newCard);
+            totalForms.value = newIndex + 1;
+            updateIndices();
+        }
+
+        function bindDeleteButtons() {
+            document.querySelectorAll('.delete-condition').forEach(btn => {
+                btn.removeEventListener('click', deleteCondition);
+                btn.addEventListener('click', () => deleteCondition(btn));
+            });
+        }
+
+        bindDeleteButtons();
+        document.getElementById('add-condition').addEventListener('click', addCondition);
+    })();
+</script>
+{% endblock %}
