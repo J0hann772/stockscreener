@@ -63,7 +63,6 @@ INSTALLED_APPS = [
     'apps.users',
     'apps.tickers',
     'apps.strategies',
-    'apps.analysis',
 ]
 
 MIDDLEWARE = [
@@ -123,13 +122,6 @@ STATICFILES_DIRS = [BASE_DIR / 'static']
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
-
-KEYS_DIR = BASE_DIR / 'keys'
-with open(KEYS_DIR / 'private.pem', 'rb') as f:
-    JWT_PRIVATE_KEY = f.read()
-with open(KEYS_DIR / 'public.pem', 'rb') as f:
-    JWT_PUBLIC_KEY = f.read()
-JWT_TTL_MINUTES = 60 * 24
 
 LOGIN_URL = '/auth/login/'
 LOGIN_REDIRECT_URL = '/'
