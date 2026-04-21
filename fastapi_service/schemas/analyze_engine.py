@@ -164,7 +164,7 @@ def _fetch_ohlc_sync(ticker: str) -> pd.DataFrame:
     try:
         df = yf.download(
             ticker,
-            period="6mo",
+            period="2y",
             interval="1d",
             progress=False,
             threads=False,
