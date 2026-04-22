@@ -571,5 +571,17 @@ function deleteRun(id) {
   .then(r => r.json())
   .then(d => { if (d.success) document.getElementById('run-'+id)?.remove(); });
 }
+  // Проверка автозапуска при переходе с другой страницы
+  window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const strategyId = params.get('strategy');
+    if (strategyId) {
+      const select = document.getElementById('strategySelect');
+      if (select && [...select.options].some(o => o.value === strategyId)) {
+        select.value = strategyId;
+        runAnalysis();
+      }
+    }
+  });
 </script>
 {% endblock %}

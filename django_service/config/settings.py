@@ -130,5 +130,13 @@ LOGIN_URL = '/auth/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-CSRF_TRUSTED_ORIGINS = ['http://localhost:8000']
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:8000',
+    'https://www.tradingview.com',
+    'https://s3.tradingview.com',
+    'https://www.tradingview-widget.com',
+]
 CSRF_COOKIE_SECURE = False
+
+# Разрешаем TradingView встраивать iframes (для страницы графиков)
+X_FRAME_OPTIONS = 'SAMEORIGIN'  # стандартное значение, xframe_options_exempt снимает для конкретных view

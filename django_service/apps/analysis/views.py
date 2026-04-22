@@ -12,8 +12,26 @@ from django.views.decorators.http import require_POST
 
 from apps.strategies.models import Strategy
 from apps.tickers.models import Ticker
+from django.views.decorators.clickjacking import xframe_options_exempt
 from .models import AnalysisRun
 
+
+@login_required
+def charts_view(request):
+    """
+    Страница просмотра графиков.
+    Данные сериализуются для JS, который управляет отображением, пагинацией
+    и подгрузкой данных (через Lightweight Charts).
+    """
+    profile_tickers = list(request.user.tickers.values_list('symbol', flat=True))
+    analyses = AnalysisRun.objects.filter(
+        user=request.user, tickers_matched__gt=0
+    ).order_by('-created_at')[:15]
+
+    return render(request, 'analysis/charts.html', {
+        'profile_tickers': profile_tickers,
+        'analyses': analyses,
+    })
 
 @login_required
 def run_analysis(request):
