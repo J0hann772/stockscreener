@@ -129,11 +129,13 @@ def _compute_indicator_series(
         # Создаем экземпляр индикатора через фабрику
         indicator = IndicatorFactory.create(indicator_name, config=params)
         
-        # Индикатор ожидает колонку 'close', pandas_ta может искать 'Close'.
-        # Если есть 'Close', копируем в 'close', так как наши классы-индикаторы работают с 'close' (pandas_ta.rsi(df['close']))
+        # Индикаторы и pandas_ta обычно ожидают колонки в нижнем регистре (open, high, low, close, volume)
         df_calc = df.copy()
-        if "close" not in df_calc.columns and "Close" in df_calc.columns:
-            df_calc["close"] = df_calc["Close"]
+        
+        # Мапим стандартные колонки, если они с большой буквы
+        for col in ["Open", "High", "Low", "Close", "Volume"]:
+            if col in df_calc.columns and col.lower() not in df_calc.columns:
+                df_calc[col.lower()] = df_calc[col]
         
         df_result = indicator.calculate(df_calc)
         
