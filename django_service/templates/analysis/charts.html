@@ -139,7 +139,7 @@ const chartInstances = new Map();
 
 // Тема
 function getThemeColors() {
-  const isDark = document.body.getAttribute('data-bs-theme') === 'dark';
+  const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
   return {
     background:  isDark ? '#0f172a' : '#ffffff',
     textColor:   isDark ? '#94a3b8' : '#64748b',
@@ -162,7 +162,7 @@ function applyThemeToChart(chart) {
 document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(() => {
     chartInstances.forEach(chart => applyThemeToChart(chart));
-  }).observe(document.body, { attributes: true, attributeFilter: ['data-bs-theme'] });
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
 
   // Если пришли из истории с ?tickers= — используем эти тикеры напрямую
   if (PRELOAD_TICKERS.length > 0) {
@@ -335,6 +335,9 @@ function renderCharts() {
         },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
       });
+
+      // Применяем актуальную тему (важно если тема переключена до загрузки)
+      applyThemeToChart(chart);
 
       chartInstances.set(sym, chart);
 

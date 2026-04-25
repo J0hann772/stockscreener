@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}MarketView{% endblock %}</title>
+    <!-- Применяем сохранённую тему до парсинга DOM -->
+    <script>
+      (function(){
+        var t = localStorage.getItem('theme');
+        if (t === 'dark') document.documentElement.setAttribute('data-bs-theme','dark');
+      })();
+    </script>
     {% load static%}
     <link rel="stylesheet" href="{% static 'css/main.css' %}">
     <!-- Bootstrap 5.3 (поддерживает тёмную тему) -->
