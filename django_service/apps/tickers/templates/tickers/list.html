@@ -4,15 +4,11 @@
     <h3>Мои тикеры</h3>
     <ul class="list-group">
       {% for ticker in tickers %}
-      <li
-        class="list-group-item d-flex justify-content-between align-items-center"
-      >
-        {{ ticker.symbol }}
-        <form
-          action="{% url 'delete_ticker' ticker.id %}"
-          method="post"
-          style="display: inline"
-        >
+      <li class="list-group-item d-flex justify-content-between align-items-center">
+        <a href="{% url 'stock_detail' ticker.symbol %}" class="fw-semibold text-decoration-none" style="color:inherit;">
+          {{ ticker.symbol }}
+        </a>
+        <form action="{% url 'delete_ticker' ticker.id %}" method="post" style="display:inline">
           {% csrf_token %}
           <button type="submit" class="btn btn-sm btn-danger">Удалить</button>
         </form>

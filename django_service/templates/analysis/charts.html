@@ -96,10 +96,13 @@
     <div class="col-md-3">
       <label class="form-label" style="font-size:.85rem;font-weight:600;">Таймфрейм</label>
       <select id="tfSelect" class="form-select" onchange="renderCharts()">
-        <option value="D">День (D)</option>
-        <option value="W">Неделя (W)</option>
-        <option value="60">Час (60)</option>
-        <option value="15">15 мин</option>
+        <option value="5m">5 мин</option>
+        <option value="30m">30 мин</option>
+        <option value="1h">1 час</option>
+        <option value="4h">4 часа</option>
+        <option value="1d" selected>День (1D)</option>
+        <option value="1w">Неделя (1W)</option>
+        <option value="1mo">Месяц (1M)</option>
       </select>
     </div>
 
@@ -125,17 +128,14 @@
 const PROFILE_TICKERS = [{% for t in profile_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const PRELOAD_TICKERS = [{% for t in preload_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const FASTAPI_URL = 'http://localhost:8001';
-const TF_MAP = {
-  'D':  { period: '1y',  interval: '1d' },
-  'W':  { period: '2y',  interval: '1wk' },
-  '60': { period: '3mo', interval: '60m' },
-  '15': { period: '1mo', interval: '15m' },
-};
+// tf -> { intraday: bool }
+const INTRADAY_TFS = new Set(['5m','30m','1h','4h']);
 
 let tickers = [];
 let page = 1;
 const PER_PAGE = 8;
-const chartInstances = new Map();
+const chartInstances  = new Map();  // sym -> chart
+const chartSeriesMap  = new Map();  // sym -> { candle, volume }
 
 // Тема
 function getThemeColors() {
@@ -250,8 +250,8 @@ function renderCharts() {
   const grid = document.getElementById('chartsGrid');
   const pagination = document.getElementById('paginationControls');
   
-  const currentTfRaw = document.getElementById('tfSelect').value;
-  const tf = TF_MAP[currentTfRaw] || TF_MAP['D'];
+  const currentTf = document.getElementById('tfSelect').value;
+  const isIntraday = INTRADAY_TFS.has(currentTf);
 
   if (tickers.length === 0) {
     grid.innerHTML = '<div class="w-100 d-flex flex-column align-items-center justify-content-center py-5 text-muted" id="emptyStateMsg"><i class="bi bi-bar-chart fs-1 mb-2"></i><span>Список пуст</span></div>';
@@ -278,11 +278,28 @@ function renderCharts() {
 
   const c = getThemeColors();
 
+  // Флаг: изменился ли таймфрейм (нужно перезагрузить данные существующих графиков)
+  const tfChanged = (renderCharts._lastTf !== currentTf);
+  renderCharts._lastTf = currentTf;
+
   // 2. Добавляем новые и сортируем существующие блоки в правильном порядке
   pageTickers.forEach((sym, index) => {
     let col = document.getElementById('col-' + sym);
     let isNew = false;
     
+    // Если таймфрейм изменился — перезагружаем данные даже для существующих графиков
+    if (!isNew && tfChanged && chartInstances.has(sym)) {
+      const existChart = chartInstances.get(sym);
+      // Обновляем timeScale для нового TF
+      existChart.applyOptions({
+        timeScale: { timeVisible: isIntraday, secondsVisible: false }
+      });
+      const loadEl = document.getElementById('load-' + sym);
+      if (loadEl) loadEl.style.display = 'flex';
+      document.getElementById('price-' + sym).textContent = 'Загрузка...';
+      _fetchChartData(sym, currentTf, existChart);
+    }
+
     if (!col) {
       isNew = true;
       col = document.createElement('div');
@@ -294,7 +311,7 @@ function renderCharts() {
       
       card.innerHTML = `
         <div class="chart-card-header">
-          <span class="sym">${sym}</span>
+          <a class="sym" href="/tickers/stocks/${sym}/" style="text-decoration:none;color:inherit;" title="Открыть подробнее">${sym}</a>
           <div class="d-flex align-items-center">
             <span class="price-info me-3" id="price-${sym}">Загрузка...</span>
             <button type="button" class="btn-close" style="font-size: 0.65em;" onclick="removeTicker('${sym}')" title="Убрать график"></button>
@@ -329,8 +346,8 @@ function renderCharts() {
         grid:   { vertLines: { color: c.gridColor }, horzLines: { color: c.gridColor } },
         rightPriceScale: { borderColor: c.borderColor },
         timeScale: {
-          borderColor:  c.borderColor,
-          timeVisible:  tf.interval !== '1d' && tf.interval !== '1wk',
+          borderColor:    c.borderColor,
+          timeVisible:    isIntraday,
           secondsVisible: false,
         },
         crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
@@ -353,38 +370,14 @@ function renderCharts() {
       });
       chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
 
+      // Сохраняем series для обновления при смене TF
+      chartSeriesMap.set(sym, { candle: candleSeries, volume: volumeSeries });
+
       new ResizeObserver(entries => {
         for (const entry of entries) chart.applyOptions({ width: entry.contentRect.width });
       }).observe(chartDiv);
 
-      // Загрузка
-      fetch(`${FASTAPI_URL}/chart-data/${sym}?period=${tf.period}&interval=${tf.interval}`)
-        .then(r => r.json())
-        .then(data => {
-          document.getElementById('load-' + sym).style.display = 'none';
-          if (data.error) {
-            document.getElementById('price-' + sym).textContent = '⚠ ' + data.error;
-            return;
-          }
-          if (data.candles && data.candles.length > 0) {
-            candleSeries.setData(data.candles);
-            volumeSeries.setData(data.volume || []);
-            
-            const last = data.candles[data.candles.length - 1];
-            const prev = data.candles.length > 1 ? data.candles[data.candles.length - 2] : last;
-            const change = ((last.close - prev.close) / prev.close * 100).toFixed(2);
-            const sign = change >= 0 ? '+' : '';
-            const color = last.close >= prev.close ? '#22c55e' : '#ef4444';
-            
-            document.getElementById('price-' + sym).innerHTML =
-              `<span style="color:${color}">$${last.close.toFixed(2)} (${sign}${change}%)</span>`;
-            chart.timeScale().fitContent();
-          }
-        })
-        .catch(() => {
-          document.getElementById('load-' + sym).style.display = 'none';
-          document.getElementById('price-' + sym).textContent = '⚠ Ошибка загрузки';
-        });
+      _fetchChartData(sym, currentTf, chart, candleSeries, volumeSeries);
     }
   });
 
@@ -399,6 +392,45 @@ function renderCharts() {
       pagination.appendChild(btn);
     }
   }
+}
+
+// Загрузка данных для одного графика (вынесено чтобы не дублировать код)
+function _fetchChartData(sym, tf, chart, candleSeries, volumeSeries) {
+  // candleSeries/volumeSeries могут быть undefined при обновлении таймфрейма
+  // в этом случае берём series из хранилища
+  const series = chartSeriesMap.get(sym);
+  const cs = candleSeries || (series && series.candle);
+  const vs = volumeSeries   || (series && series.volume);
+
+  fetch(`${FASTAPI_URL}/chart-data/${sym}?tf=${tf}`)
+    .then(r => r.json())
+    .then(data => {
+      const loadEl = document.getElementById('load-' + sym);
+      if (loadEl) loadEl.style.display = 'none';
+      if (data.error) {
+        const priceEl = document.getElementById('price-' + sym);
+        if (priceEl) priceEl.textContent = '⚠ ' + data.error;
+        return;
+      }
+      if (data.candles && data.candles.length > 0) {
+        if (cs) cs.setData(data.candles);
+        if (vs) vs.setData(data.volume || []);
+        const last = data.candles[data.candles.length - 1];
+        const prev = data.candles.length > 1 ? data.candles[data.candles.length - 2] : last;
+        const change = ((last.close - prev.close) / prev.close * 100).toFixed(2);
+        const sign = change >= 0 ? '+' : '';
+        const color = last.close >= prev.close ? '#22c55e' : '#ef4444';
+        const priceEl = document.getElementById('price-' + sym);
+        if (priceEl) priceEl.innerHTML = `<span style="color:${color}">$${last.close.toFixed(2)} (${sign}${change}%)</span>`;
+        chart.timeScale().fitContent();
+      }
+    })
+    .catch(() => {
+      const loadEl = document.getElementById('load-' + sym);
+      if (loadEl) loadEl.style.display = 'none';
+      const priceEl = document.getElementById('price-' + sym);
+      if (priceEl) priceEl.textContent = '⚠ Ошибка загрузки';
+    });
 }
 </script>
 {% endblock %}
