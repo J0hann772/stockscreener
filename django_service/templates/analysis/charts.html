@@ -73,6 +73,12 @@
     <div class="col-md-5">
       <label class="form-label" style="font-size:.85rem;font-weight:600;">Источник тикеров</label>
       <select id="sourceSelect" class="form-select" onchange="loadSource()">
+        {% if preload_tickers %}
+        <option value="preload" data-tickers="{{ preload_tickers|join:',' }}" selected>
+          Прошли стратегию ({{ preload_tickers|length }} шт)
+        </option>
+        <option disabled style="font-size:.7rem;color:var(--bs-secondary-color);">──────────────</option>
+        {% endif %}
         <option value="profile">Мой профиль ({{ profile_tickers|length }})</option>
         {% if analyses %}
         <optgroup label="Прошли стратегию (из истории)">
@@ -117,6 +123,7 @@
 <script>
 // Данные
 const PROFILE_TICKERS = [{% for t in profile_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const PRELOAD_TICKERS = [{% for t in preload_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const FASTAPI_URL = 'http://localhost:8001';
 const TF_MAP = {
   'D':  { period: '1y',  interval: '1d' },
@@ -157,8 +164,15 @@ document.addEventListener('DOMContentLoaded', () => {
     chartInstances.forEach(chart => applyThemeToChart(chart));
   }).observe(document.body, { attributes: true, attributeFilter: ['data-bs-theme'] });
 
-  // При первой загрузке стараемся не сбрасывать данные (fromUserAction = false)
-  loadSource(false);
+  // Если пришли из истории с ?tickers= — используем эти тикеры напрямую
+  if (PRELOAD_TICKERS.length > 0) {
+    tickers = [...PRELOAD_TICKERS];
+    page = 1;
+    renderCharts();
+    // sourceSelect уже выставлен в шаблоне через selected
+  } else {
+    loadSource(false);
+  }
 
   document.getElementById('addInput').addEventListener('keypress', e => {
     if (e.key === 'Enter') addTicker();
@@ -183,11 +197,13 @@ function loadSource(fromUserAction = true) {
 
   if (opt.value === 'profile') {
     tickers = [...PROFILE_TICKERS];
+  } else if (opt.value === 'preload') {
+    tickers = PRELOAD_TICKERS.length > 0 ? [...PRELOAD_TICKERS] : [];
   } else {
     const raw = opt.getAttribute('data-tickers') || '';
     tickers = raw.split(',').map(s => s.trim()).filter(Boolean);
   }
-  
+
   saveState();
   page = 1;
   renderCharts();

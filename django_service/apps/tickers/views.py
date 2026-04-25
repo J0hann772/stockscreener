@@ -7,6 +7,7 @@
 import re
 
 import httpx
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +16,7 @@ from .forms import TickerForm
 from .models import Ticker
 
 MAX_TICKERS = 50
+FASTAPI_URL = None  # будет браться из settings
 
 
 def _validate_ticker_on_yahoo(symbol: str) -> bool:
@@ -175,3 +177,52 @@ def delete_ticker(request, pk):
     if request.method == 'POST':
         ticker.delete()
     return redirect('ticker_list')
+
+
+@login_required
+def stocks_search(request):
+    """
+    Страница поиска акций по тикеру.
+    GET без параметров — форма поиска.
+    GET ?q=AAPL — ищет тикер и показывает базовую инфо (или ошибку).
+    """
+    query = request.GET.get('q', '').strip().upper()
+    result = None
+    error = None
+
+    if query:
+        fastapi_url = getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001')
+        try:
+            resp = httpx.get(f'{fastapi_url}/stock-info/{query}', timeout=15.0)
+            if resp.status_code == 200:
+                result = resp.json()
+            elif resp.status_code == 404:
+                error = f'Тикер «{query}» не найден на бирже.'
+            else:
+                error = 'Ошибка при получении данных об акции.'
+        except Exception as e:
+            error = f'Ошибка соединения с сервером анализа: {e}'
+
+    return render(request, 'tickers/stocks_search.html', {
+        'query': query,
+        'result': result,
+        'error': error,
+    })
+
+
+@login_required
+def stock_detail(request, symbol):
+    """
+    Детальная страница акции.
+    Загружает инфо с FastAPI, рендерит страницу с графиком и данными.
+    Стратегии пользователя передаются для прогона анализа.
+    """
+    symbol = symbol.upper()
+    from apps.strategies.models import Strategy
+    strategies = Strategy.objects.filter(user=request.user, is_active=True)
+
+    return render(request, 'tickers/stock_detail.html', {
+        'symbol': symbol,
+        'strategies': strategies,
+        'fastapi_url': getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001'),
+    })

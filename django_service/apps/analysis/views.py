@@ -22,15 +22,21 @@ def charts_view(request):
     Страница просмотра графиков.
     Данные сериализуются для JS, который управляет отображением, пагинацией
     и подгрузкой данных (через Lightweight Charts).
+    Принимает GET-параметр ?tickers=AAPL,NVDA для предзаполнения тикеров из истории.
     """
     profile_tickers = list(request.user.tickers.values_list('symbol', flat=True))
     analyses = AnalysisRun.objects.filter(
         user=request.user, tickers_matched__gt=0
     ).order_by('-created_at')[:15]
 
+    # Предзаполненные тикеры из query-параметра (из истории анализа)
+    preload_tickers_param = request.GET.get('tickers', '')
+    preload_tickers = [t.strip().upper() for t in preload_tickers_param.split(',') if t.strip()]
+
     return render(request, 'analysis/charts.html', {
         'profile_tickers': profile_tickers,
         'analyses': analyses,
+        'preload_tickers': preload_tickers,
     })
 
 @login_required
@@ -210,3 +216,54 @@ def delete_run(request, pk):
     run = get_object_or_404(AnalysisRun, pk=pk, user=request.user)
     run.delete()
     return JsonResponse({'success': True})
+
+
+@login_required
+@require_POST
+def api_analyze_single(request):
+    """
+    AJAX-endpoint анализа одного тикера через выбранную стратегию.
+    Используется на странице детальной информации об акции.
+
+    Args:
+        request (HttpRequest): POST-запрос с JSON {'ticker': str, 'strategy_id': int}.
+
+    Returns:
+        JsonResponse: результаты анализа одного тикера.
+    """
+    import json
+    try:
+        body = json.loads(request.body)
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Некорректный запрос'}, status=400)
+
+    ticker = body.get('ticker', '').strip().upper()
+    strategy_id = body.get('strategy_id')
+
+    if not ticker or not strategy_id:
+        return JsonResponse({'success': False, 'error': 'Не указан тикер или стратегия'}, status=400)
+
+    strategy = get_object_or_404(Strategy, pk=strategy_id, user=request.user)
+    strategy_config = strategy.to_fastapi_config()
+
+    fastapi_url = getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001')
+    internal_key = getattr(settings, 'INTERNAL_API_KEY', '')
+
+    try:
+        resp = httpx.post(
+            f'{fastapi_url}/analyze-one/',
+            json={'ticker': ticker, 'strategy_config': strategy_config},
+            headers={'X-Internal-Key': internal_key},
+            timeout=30.0,
+        )
+        resp.raise_for_status()
+        data = resp.json()
+    except Exception as e:
+        return JsonResponse({'success': False, 'error': f'Ошибка анализа: {str(e)}'}, status=502)
+
+    return JsonResponse({
+        'success': True,
+        'strategy_name': strategy.name,
+        'matched': data.get('matched', []),
+        'details': data.get('details', []),
+    })
