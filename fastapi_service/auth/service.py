@@ -10,8 +10,21 @@ from fastapi import HTTPException, status, Request
 import jwt
 
 KEYS_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'keys')
+public_key_path = os.path.join(KEYS_DIR, 'public.pem')
+
+if not os.path.exists(public_key_path):
+    try:
+        import subprocess
+        import sys
+        script_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'generate_keys.py')
+        if os.path.exists(script_path):
+            print("Keys not found. Auto-generating via generate_keys.py...")
+            subprocess.run([sys.executable, script_path], check=True)
+    except Exception as e:
+        print(f"Warning: Could not auto-generate keys: {e}")
+
 try:
-    with open(os.path.join(KEYS_DIR, 'public.pem'), 'rb') as f:
+    with open(public_key_path, 'rb') as f:
         PUBLIC_KEY = f.read()
 except FileNotFoundError:
     PUBLIC_KEY = b""

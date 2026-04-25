@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(os.path.join(BASE_DIR, '..', '.env.django'))
+load_dotenv(os.path.join(BASE_DIR, '..', '.env'))
 
 
 
@@ -29,10 +29,24 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "django"]
 
 # JWT Keys configuration (RSA RS256)
 KEYS_DIR = BASE_DIR / 'keys'
+private_key_path = KEYS_DIR / 'private.pem'
+public_key_path = KEYS_DIR / 'public.pem'
+
+if not private_key_path.exists() or not public_key_path.exists():
+    try:
+        import subprocess
+        import sys
+        script_path = BASE_DIR.parent / 'generate_keys.py'
+        if script_path.exists():
+            print("Keys not found. Auto-generating via generate_keys.py...")
+            subprocess.run([sys.executable, str(script_path)], check=True)
+    except Exception as e:
+        print(f"Warning: Could not auto-generate keys: {e}")
+
 try:
-    with open(KEYS_DIR / 'private.pem', 'rb') as f:
+    with open(private_key_path, 'rb') as f:
         JWT_PRIVATE_KEY = f.read()
-    with open(KEYS_DIR / 'public.pem', 'rb') as f:
+    with open(public_key_path, 'rb') as f:
         JWT_PUBLIC_KEY = f.read()
 except FileNotFoundError:
     print("WARNING: RSA keys not found in 'keys/' directory. Run 'python generate_keys.py'.")
