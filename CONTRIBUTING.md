@@ -2,44 +2,49 @@
 
 ## Ветки
 
-Работа ведётся через ветку `dev`. Каждый участник создаёт свою рабочую ветку и сливает в `dev` через merge.
+Основная ветка разработки — `dev`. Каждый участник работает в своей ветке и сливает в `dev`.
 
-**Типы веток в проекте:**
-- Личные ветки по имени: `eugen`, `front_sonya`, `polina_tests`
-- Ветки по функционалу: `Indicators`, `analysis_endpoint`, `register/login`, `requirejwt`
+**Два типа веток в проекте:**
 
-Создать и переключиться на ветку:
+| Тип | Примеры |
+|---|---|
+| Личная (по имени) | `eugen`, `front_sonya`, `polina_tests`, `polina_cash` |
+| По функционалу | `Indicators`, `analysis_endpoint`, `register/login`, `requirejwt`, `polina_fastapi_auth`, `polina_service_tests` |
+
 ```bash
-git checkout dev && git pull origin dev
-git checkout -b my_branch
-```
-
-Слить в `dev`:
-```bash
+# Создать ветку от dev
 git checkout dev
-git merge my_branch
+git pull origin dev
+git checkout -b my_feature
+
+# Слить обратно в dev
+git checkout dev
+git merge my_feature
 git push origin dev
 ```
 
 ## Коммиты
 
-Пишите понятно — по одной теме на коммит. Примеры из проекта:
+Пишите понятно что сделали — на русском или английском, в произвольном стиле. Главное — однозначно описать изменение.
 
+**Примеры коммитов из проекта:**
 ```
-fix бага с просчетом ADX
-добавил вкладку акции
-Связал проверку акций по стратегиям в бекенде с фронтендом
-chore: remove .env from git tracking
-переписан конфигуратор стратегий, распределены по файлам индикаторы
+скруглил все кнопки
+fix обновления профиля после входа ошибка сохранения в несуществующий профиль
+fix documentation
+Test for Indicators
+auth_tests_need_to_check
+пофиксил баг с подгрузкой static, добавил view функции для run_analysis, index(дашборд)
+Добавил docstring в начале файла
++ аннотация
++public_key
 ```
-
-Желательно указывать номер issue: `fix авторизация [#5]`
 
 ## Что не коммитить
 
-- `.env` и ключи (`keys/`)
+- `.env` и ключи (`keys/`, `*.pem`)
 - `__pycache__/`, `.idea/`, `.venv/`
-- Лог-файлы (`*.log`)
+- Лог-файлы (`*.log`, `logs/*`)
 
 ## Команда
 
