@@ -21,7 +21,6 @@ class DataFetcher:
     """
 
     def __init__(self):
-        """Создаёт загрузчик и подключается к Redis-кэшу."""
         self.cache: RedisCache = RedisCache()
 
     def fetch(self, ticker: str, period: str = "12mo") -> pd.DataFrame:
