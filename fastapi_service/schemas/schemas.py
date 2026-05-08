@@ -1,24 +1,34 @@
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
 
 
 class AnalyzeRequest(BaseModel):
     tickers: List[str]
-    # ожидается, что внутри будет описание условий стратегии, например:
-    # { "conditions": [ { "indicator": "RSI", "operator": ">", "value": 30, "params": {"length": 14} }, ... ] }
     strategy_config: Dict[str, Any]
+
+
+class ConditionResult(BaseModel):
+    label: str
+    indicator: str
+    params: Dict[str, Any]
+    operator: str
+    threshold: Optional[float] = None
+    compare_to: Optional[str] = None
+    value: Optional[float] = None
+    passed: bool
+    group_type: str  # "must" | "or"
+    group_id: Optional[int] = None
+    error: Optional[str] = None
 
 
 class TickerResult(BaseModel):
     ticker: str
     matched: bool
-    # значения индикаторов, необходимые для проверки условий (last/prev).
-    indicators: Dict[str, Any]
+    conditions: List[ConditionResult] = []
+    error: Optional[str] = None
 
 
 class AnalyzeResponse(BaseModel):
-    # тикеры, для которых выполнены ВСЕ условия стратегии (AND).
     matched: List[str]
-    # результаты по каждому тикеру из запроса.
     details: List[TickerResult]

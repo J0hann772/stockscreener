@@ -21,13 +21,43 @@ def generate_keys():
         - django_service/keys/ — приватный + публичный
         - fastapi_service/keys/ — только публичный
     """
-    # Создаем папки если их нет
+    # Если задана переменная окружения JWT_KEYS_DIR, генерируем только в нее
+    jwt_keys_dir = os.environ.get('JWT_KEYS_DIR')
+    if jwt_keys_dir:
+        os.makedirs(jwt_keys_dir, exist_ok=True)
+        priv_path = os.path.join(jwt_keys_dir, 'private.pem')
+        pub_path = os.path.join(jwt_keys_dir, 'public.pem')
+        if os.path.exists(priv_path) and os.path.exists(pub_path):
+            print(f"Keys already exist in {jwt_keys_dir}. Skipping.")
+            return
+        
+        private_key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        pem_private = private_key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption()
+        )
+        pem_public = private_key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo
+        )
+        with open(priv_path, 'wb') as f: f.write(pem_private)
+        with open(pub_path, 'wb') as f: f.write(pem_public)
+        print(f"Keys generated successfully in {jwt_keys_dir}")
+        return
+
+    # Создаем папки если их нет (для локальной разработки)
     keys_dir = 'keys'
     django_keys_dir = os.path.join('django_service', 'keys')
     fastapi_keys_dir = os.path.join('fastapi_service', 'keys')
     
     for d in [keys_dir, django_keys_dir, fastapi_keys_dir]:
         os.makedirs(d, exist_ok=True)
+
+    # Проверяем, существуют ли уже ключи
+    if os.path.exists(os.path.join(django_keys_dir, 'private.pem')) and os.path.exists(os.path.join(fastapi_keys_dir, 'public.pem')):
+        print("Keys already exist. Skipping generation.")
+        return
 
     # Генерируем приватный ключ
     private_key = rsa.generate_private_key(

@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(os.path.join(BASE_DIR, '..', '.env.django'))
+load_dotenv(os.path.join(BASE_DIR, '..', '.env'))
 
 
 
@@ -29,10 +29,24 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "django"]
 
 # JWT Keys configuration (RSA RS256)
 KEYS_DIR = BASE_DIR / 'keys'
+private_key_path = KEYS_DIR / 'private.pem'
+public_key_path = KEYS_DIR / 'public.pem'
+
+if not private_key_path.exists() or not public_key_path.exists():
+    try:
+        import subprocess
+        import sys
+        script_path = BASE_DIR.parent / 'generate_keys.py'
+        if script_path.exists():
+            print("Keys not found. Auto-generating via generate_keys.py...")
+            subprocess.run([sys.executable, str(script_path)], check=True)
+    except Exception as e:
+        print(f"Warning: Could not auto-generate keys: {e}")
+
 try:
-    with open(KEYS_DIR / 'private.pem', 'rb') as f:
+    with open(private_key_path, 'rb') as f:
         JWT_PRIVATE_KEY = f.read()
-    with open(KEYS_DIR / 'public.pem', 'rb') as f:
+    with open(public_key_path, 'rb') as f:
         JWT_PUBLIC_KEY = f.read()
 except FileNotFoundError:
     print("WARNING: RSA keys not found in 'keys/' directory. Run 'python generate_keys.py'.")
@@ -43,6 +57,9 @@ JWT_TTL_MINUTES = 60 * 24 # 1 day
 
 # Ключ для общения между Django и FastAPI
 INTERNAL_API_KEY = os.getenv('INTERNAL_API_KEY', 'default-internal-key-for-dev')
+
+# URL FastAPI-сервиса (внутренняя сеть Docker)
+FASTAPI_URL = os.getenv('FASTAPI_URL', 'http://fastapi:8001')
 
 LOGIN_URL = 'login'
 
@@ -127,5 +144,13 @@ LOGIN_URL = '/auth/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-CSRF_TRUSTED_ORIGINS = ['http://localhost:8000']
+CSRF_TRUSTED_ORIGINS = [
+    'http://localhost:8000',
+    'https://www.tradingview.com',
+    'https://s3.tradingview.com',
+    'https://www.tradingview-widget.com',
+]
 CSRF_COOKIE_SECURE = False
+
+# Разрешаем TradingView встраивать iframes (для страницы графиков)
+X_FRAME_OPTIONS = 'SAMEORIGIN'  # стандартное значение, xframe_options_exempt снимает для конкретных view
