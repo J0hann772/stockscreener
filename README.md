@@ -68,6 +68,7 @@ DB_PORT=5432
 
 REDIS_URL=redis://redis:6379/0
 INTERNAL_API_KEY=your-internal-key-here
+FASTAPI_URL=http://fastapi:8001
 ```
 
 ### 2. RSA ключи (JWT-аутентификация)
@@ -165,3 +166,28 @@ docker compose up -d --build fastapi
 - **PostgreSQL** — volume `postgres_data`. Данные сохраняются между перезапусками.
 - **Redis** — volume `redis_data` с AOF (`--appendonly yes`). Задачи Celery переживают перезапуск.
 - **JWT ключи** — volume `jwt_keys`. Генерируются один раз при первом `docker compose up`.
+
+---
+
+## Логирование
+
+Логи пишутся в файлы с ротацией (5 МБ × 3 файла) и в консоль:
+
+| Сервис | Файл лога |
+|---|---|
+| Django | `django_service/logs/django.log` |
+| FastAPI | `fastapi_service/logs/fastapi.log` |
+
+Формат: `2026-05-08 20:00:00 [INFO] apps.analysis: Анализ запущен...`
+
+В режиме `DEBUG=True` — уровень DEBUG (все сообщения). В продакшне — INFO.
+
+---
+
+## Паттерны проектирования
+
+Описание паттернов: [`patterns.txt`](patterns.txt)
+
+- **Factory Method** — `IndicatorFactory.create()` создаёт нужный индикатор по имени
+- **Template Method** — `BaseIndicator` задаёт общий интерфейс всех индикаторов
+- **Strategy** — торговая стратегия как набор взаимозаменяемых условий AND/OR
