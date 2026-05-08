@@ -4,6 +4,7 @@
 Сквозной путь: Django → FastAPI → результаты → сохранение в БД.
 """
 import httpx
+import logging
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -14,6 +15,8 @@ from apps.strategies.models import Strategy
 from apps.tickers.models import Ticker
 from django.views.decorators.clickjacking import xframe_options_exempt
 from .models import AnalysisRun
+
+logger = logging.getLogger('apps.analysis')
 
 
 @login_required
@@ -113,7 +116,10 @@ def api_run_analysis(request):
         )
         response.raise_for_status()
         data = response.json()
+        logger.info("Анализ поставлен в очередь: user=%s, strategy=%s, tickers=%d, task_id=%s",
+                    request.user.username, strategy.name, len(tickers), data.get('task_id'))
     except Exception as e:
+        logger.error("Ошибка подключения к FastAPI: user=%s, error=%s", request.user.username, e)
         return JsonResponse({'success': False, 'error': f'Ошибка подключения к бэкенду анализа: {str(e)}'}, status=502)
 
     return JsonResponse({'success': True, 'task_id': data.get('task_id'), 'strategy_id': strategy_id})
@@ -171,6 +177,8 @@ def api_status_analysis(request):
         matched_tickers=matched,
         details=details,
     )
+    logger.info("Результат анализа сохранён: user=%s run_id=%d, прошло %d/%d",
+                request.user.username, run.id, len(matched), tickers_count)
 
     return JsonResponse({
         'success': True,

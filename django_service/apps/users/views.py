@@ -9,6 +9,9 @@ from .forms import RegistrationForm, ProfileUpdateForm, BalanceUpdateForm, Balan
 from .models import Profile
 from .utils import encode_jwt
 from django.views.decorators.http import require_http_methods
+import logging
+
+logger = logging.getLogger('apps.users')
 
 """
 Модуль с представлениями (views) для авторизации и регистрации пользователей.

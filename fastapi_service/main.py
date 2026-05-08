@@ -4,12 +4,16 @@ from auth.service import verify_internal_key
 from schemas.schemas import AnalyzeRequest, AnalyzeResponse, TickerResult
 from worker import run_analysis_task
 from celery.result import AsyncResult
+from logger import setup_logging, get_logger
 import yfinance as yf
 import math
 import asyncio
 import json
 import os
 import redis
+
+setup_logging()
+logger = get_logger(__name__)
 
 app = FastAPI()
 
@@ -46,7 +50,10 @@ TF_MAP = {
 @app.post("/analyze/")
 async def analyze(request: AnalyzeRequest, _=Depends(verify_internal_key)):
     """Ставит задачу на анализ в очередь Celery. Возвращает task_id."""
+    logger.info("Запуск анализа: %d тикеров, стратегия: %s",
+                len(request.tickers), list(request.strategy_config.keys())[:2])
     task = run_analysis_task.delay(request.tickers, request.strategy_config)
+    logger.debug("Задача создана: task_id=%s", task.id)
     return {"task_id": task.id, "status": "pending"}
 
 
@@ -57,15 +64,18 @@ async def analyze_status(task_id: str, _=Depends(verify_internal_key)):
     if task_result.ready():
         if task_result.successful():
             result = task_result.result
+            matched = result.get("matched", [])
+            logger.info("Анализ завершён task_id=%s: найдено %d тикеров", task_id, len(matched))
             detail_models = [TickerResult(**d) for d in result.get("details", [])]
             return {
                 "status": "completed",
                 "result": AnalyzeResponse(
-                    matched=result.get("matched", []),
+                    matched=matched,
                     details=detail_models,
                 ).dict(),
             }
         else:
+            logger.error("Задача task_id=%s завершилась с ошибкой: %s", task_id, task_result.result)
             return {"status": "failed", "error": str(task_result.result)}
     return {"status": "pending"}
 
@@ -111,9 +121,11 @@ async def chart_data(
             auto_adjust=True,
         )
     except Exception as e:
+        logger.error("Ошибка загрузки данных %s tf=%s: %s", ticker, tf, e)
         return {"error": str(e), "candles": [], "volume": []}
 
     if df is None or df.empty:
+        logger.warning("Нет данных для %s tf=%s", ticker, tf)
         return {"error": "No data", "candles": [], "volume": []}
 
     # Нормализуем MultiIndex
