@@ -586,6 +586,9 @@ function deleteRun(id) {
       const select = document.getElementById('strategySelect');
       if (select && [...select.options].some(o => o.value === strategyId)) {
         select.value = strategyId;
+        // Убираем параметр из URL, чтобы обновление страницы не запускало анализ повторно
+        const cleanUrl = window.location.pathname;
+        history.replaceState(null, '', cleanUrl);
         runAnalysis();
       }
     }

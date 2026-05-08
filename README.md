@@ -194,6 +194,125 @@ docker compose up -d --build fastapi
 
 ---
 
+## Тестирование
+
+Проект покрыт тестами на двух сервисах:
+- **Django** — через **Django Test Framework** (unittest-совместимый)
+- **FastAPI** — через стандартный **unittest** + **httpx** (TestClient)
+
+---
+
+### 🐳 Запуск тестов всего проекта через Docker
+
+#### Django-сервис
+
+```bash
+# Все тесты Django
+docker compose exec django python manage.py test apps
+
+# Тесты отдельного приложения
+docker compose exec django python manage.py test apps.tickers
+docker compose exec django python manage.py test apps.users
+docker compose exec django python manage.py test apps.strategies
+docker compose exec django python manage.py test apps.analysis
+```
+
+#### FastAPI-сервис
+
+```bash
+# Все тесты FastAPI
+docker compose exec fastapi python -m unittest discover -s tests -p "test_*.py" -v
+```
+
+---
+
+### 📊 Coverage (покрытие кода) через Docker
+
+#### Django — coverage отчёт
+
+```bash
+# 1. Запустить тесты с замером покрытия
+docker compose exec django coverage run manage.py test apps
+
+# 2. Вывести отчёт в терминал
+docker compose exec django coverage report
+
+# 3. (Опционально) HTML-отчёт — открыть в браузере
+docker compose exec django coverage html
+```
+
+HTML-отчёт появится в `django_service/htmlcov/index.html`.
+
+#### FastAPI — coverage отчёт
+
+```bash
+# 1. Запустить тесты с замером покрытия
+docker compose exec fastapi coverage run -m unittest discover -s tests -p "test_*.py"
+
+# 2. Вывести отчёт в терминал
+docker compose exec fastapi coverage report
+
+# 3. (Опционально) HTML-отчёт
+docker compose exec fastapi coverage html
+```
+
+HTML-отчёт появится в `fastapi_service/htmlcov/index.html`.
+
+#### Суммарный отчёт по всему проекту
+
+> ⚠️ **Windows PowerShell**: оператор `&&` не поддерживается. Выполняйте команды **по одной**:
+
+```powershell
+# Шаг 1 — Django: запустить тесты
+docker compose exec django coverage run manage.py test apps
+
+# Шаг 2 — Django: показать отчёт
+docker compose exec django coverage report
+
+# Шаг 3 — FastAPI: запустить тесты
+docker compose exec fastapi coverage run -m unittest discover -s tests -p "test_*.py"
+
+# Шаг 4 — FastAPI: показать отчёт
+docker compose exec fastapi coverage report
+```
+
+---
+
+### Запуск тестов локально (PowerShell)
+
+```powershell
+# Django
+cd django_service
+pip install -r requirements-dev.txt
+python manage.py test apps
+coverage run manage.py test apps
+coverage report
+
+# FastAPI
+cd ..
+cd fastapi_service
+pip install -r requirements-dev.txt
+python -m unittest discover -s tests -p "test_*.py" -v
+coverage run -m unittest discover -s tests -p "test_*.py"
+coverage report
+```
+
+---
+
+### Структура тестов
+
+| Сервис | Файл | Что покрывает |
+|---|---|---|
+| Django `tickers` | `apps/tickers/tests.py` | Модель Ticker, форма TickerForm, views (list, add, delete, bulk) |
+| Django `users` | `apps/users/tests.py` | Профиль, формы регистрации и баланса, login/logout/register |
+| Django `strategies` | `apps/strategies/tests.py` | Модели Strategy/StrategyCondition, `to_fastapi_config`, CRUD views |
+| Django `analysis` | `apps/analysis/tests.py` | Модель AnalysisRun, поля, связи, API-вызовы |
+| FastAPI `analyze_engine` | `tests/test_analyze_engine.py` | Парсинг конфига, индикаторы, оценка условий, публичный API |
+| FastAPI `main` | `tests/test_main.py` | Эндпоинты `/chart-data`, `/analyze/`, `/analyze/status/`, `/analyze-one/` |
+
+---
+
+
 ## Генерация документации (Sphinx)
 
 Документация генерируется из docstring-ов в коде с помощью Sphinx.
