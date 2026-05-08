@@ -232,14 +232,14 @@
 </div>
 
 <!-- Nav pills -->
-<div class="steps-nav">
-  <a href="#step-strategy" class="step-pill">
+<div class="steps-nav" id="stepsNav">
+  <a href="#step-strategy" class="step-pill" data-step="0">
     <span class="pill-num">1</span> Создать стратегию
   </a>
-  <a href="#step-ticker" class="step-pill">
+  <a href="#step-ticker" class="step-pill" data-step="1">
     <span class="pill-num">2</span> Добавить тикер
   </a>
-  <a href="#step-analysis" class="step-pill">
+  <a href="#step-analysis" class="step-pill" data-step="2">
     <span class="pill-num">3</span> Запустить анализ
   </a>
 </div>
@@ -477,19 +477,26 @@
 
 {% block extra_js %}
 <script>
-  // Подсвечиваем активный пункт nav pills при скролле
   const pills = document.querySelectorAll('.step-pill');
   const sections = ['step-strategy', 'step-ticker', 'step-analysis'].map(id => document.getElementById(id));
 
   function updateActivePill() {
-    let current = 0;
+    let current = -1;
     sections.forEach((sec, i) => {
-      if (sec && window.scrollY + 120 >= sec.offsetTop) current = i;
+      if (sec && window.scrollY + 140 >= sec.offsetTop) current = i;
     });
     pills.forEach((p, i) => p.classList.toggle('active', i === current));
   }
 
+  // Клик — временно ставим active, потом скролл разберётся
+  pills.forEach((pill, i) => {
+    pill.addEventListener('click', () => {
+      pills.forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+
   window.addEventListener('scroll', updateActivePill, { passive: true });
-  updateActivePill();
+  // При загрузке — не выделяем ничего
 </script>
 {% endblock %}

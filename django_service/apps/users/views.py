@@ -280,3 +280,23 @@ def change_password(request):
         errors = {field: error[0] for field, error in form.errors.items()}
         print("Form errors:", errors)
         return JsonResponse({'success': False, 'errors': errors}, status=400)
+
+
+@login_required
+@require_http_methods(["POST"])
+def change_username(request):
+    import json
+    try:
+        data = json.loads(request.body)
+    except Exception:
+        data = request.POST
+    new_username = (data.get('username') or '').strip()
+    if not new_username:
+        return JsonResponse({'success': False, 'message': 'Имя не может быть пустым'}, status=400)
+    if len(new_username) < 3:
+        return JsonResponse({'success': False, 'message': 'Минимум 3 символа'}, status=400)
+    if User.objects.filter(username=new_username).exclude(pk=request.user.pk).exists():
+        return JsonResponse({'success': False, 'message': 'Это имя уже занято'}, status=400)
+    request.user.username = new_username
+    request.user.save()
+    return JsonResponse({'success': True, 'message': 'Имя изменено'})
