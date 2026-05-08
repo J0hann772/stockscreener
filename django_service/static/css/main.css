@@ -149,7 +149,17 @@ body {
     color: var(--text-color);
 }
 
-/* Кнопки */
+/* Кнопки — единое скругление для всех вариантов */
+.btn {
+    border-radius: 40px !important;
+    font-weight: 500;
+    transition: opacity 0.15s, transform 0.15s, background 0.18s;
+}
+.btn:active {
+    transform: scale(0.97);
+}
+
+
 .btn-primary-custom {
     background: #0f172a;
     border: none;
