@@ -191,3 +191,24 @@ docker compose up -d --build fastapi
 - **Factory Method** — `IndicatorFactory.create()` создаёт нужный индикатор по имени
 - **Template Method** — `BaseIndicator` задаёт общий интерфейс всех индикаторов
 - **Strategy** — торговая стратегия как набор взаимозаменяемых условий AND/OR
+
+---
+
+## Генерация документации (Sphinx)
+
+Документация генерируется из docstring-ов в коде с помощью Sphinx.
+
+### Установка и генерация
+
+```bash
+pip install sphinx
+
+cd docs
+sphinx-build -b html . _build/html
+```
+
+Готовая документация открывается в браузере:
+
+```
+docs/_build/html/index.html
+```
