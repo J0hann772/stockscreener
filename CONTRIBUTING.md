@@ -30,14 +30,9 @@ git push origin dev
 **Примеры коммитов из проекта:**
 ```
 скруглил все кнопки
-fix обновления профиля после входа ошибка сохранения в несуществующий профиль
-fix documentation
+fix обновления профиля после входа
+добавил docstring в начале файла
 Test for Indicators
-auth_tests_need_to_check
-пофиксил баг с подгрузкой static, добавил view функции для run_analysis, index(дашборд)
-Добавил docstring в начале файла
-+ аннотация
-+public_key
 ```
 
 ## Что не коммитить
