@@ -217,6 +217,167 @@
   }
   #spinner-overlay.active { display: flex; }
   #spinner-overlay .spinner-text { color: #fff; font-weight: 500; }
+
+  /* ── Модалка пакетного бэктеста и кнопки истории ── */
+  .bb-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+    background: #070a10;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+  }
+  .bb-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .bb-field label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #8b949e;
+    line-height: 1;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .bb-field .form-select,
+  .bb-field .form-control {
+    height: 36px !important;
+    min-height: 36px !important;
+    line-height: 1.2 !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    font-size: 0.84rem !important;
+    border-radius: 9px !important;
+    background-color: #0d121c !important;
+    border: 1px solid rgba(255,255,255,0.12) !important;
+    color: #f1f5f9 !important;
+  }
+  .bb-field .form-control {
+    width: 74px;
+    padding-left: 0.6rem !important;
+    padding-right: 0.45rem !important;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .bb-field .form-control::-webkit-outer-spin-button,
+  .bb-field .form-control::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .bb-field .form-select {
+    padding-left: 0.65rem !important;
+    padding-right: 1.9rem !important;
+  }
+  .bb-chart-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.28rem 0.68rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #60a5fa;
+    background: rgba(29, 111, 242, 0.12);
+    border: 1px solid rgba(29, 111, 242, 0.28);
+    border-radius: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .bb-chart-link:hover {
+    background: rgba(29, 111, 242, 0.24);
+    border-color: rgba(59, 130, 246, 0.55);
+    color: #93c5fd;
+  }
+  .btn-danger-soft {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.38rem 0.85rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.1);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .btn-danger-soft:hover {
+    background: rgba(239, 68, 68, 0.2);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+  }
+  .bb-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem 0.72rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #60a5fa;
+    background: rgba(29, 111, 242, 0.12);
+    border: 1px solid rgba(29, 111, 242, 0.3);
+    border-radius: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .bb-action-btn:hover {
+    background: rgba(29, 111, 242, 0.22);
+    border-color: rgba(59, 130, 246, 0.55);
+    color: #93c5fd;
+  }
+  .bb-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: #cbd5e1;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.14s ease;
+  }
+  .bb-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+  .bb-icon-btn-del {
+    color: #f87171;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.24);
+  }
+  .bb-icon-btn-del:hover {
+    color: #fca5a5;
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.45);
+  }
+  [data-bs-theme="light"] .bb-icon-btn {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+  }
+  [data-bs-theme="light"] .bb-action-btn {
+    color: #1d4ed8;
+    background: rgba(29, 111, 242, 0.08);
+    border-color: rgba(29, 111, 242, 0.25);
+  }
+  [data-bs-theme="light"] .btn-danger-soft {
+    color: #dc2626;
+    background: rgba(239, 68, 68, 0.08);
+    border-color: rgba(239, 68, 68, 0.25);
+  }
 </style>
 {% endblock %}
 
@@ -321,8 +482,8 @@
 
   {% if history %}
   <div class="d-flex justify-content-end mb-3">
-    <button class="btn btn-outline-custom btn-sm text-danger" onclick="clearHistory()">
-      <i class="bi bi-trash me-1"></i>Очистить историю
+    <button type="button" class="btn-danger-soft" onclick="clearHistory()">
+      <i class="bi bi-trash"></i>Очистить историю
     </button>
   </div>
   <div id="historyList">
@@ -347,20 +508,20 @@
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
           <i class="bi bi-chevron-down text-muted" id="chevron-h-{{ run.id }}"></i>
           {% if run.matched_tickers %}
-          <button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:8px;white-space:nowrap;"
+          <button type="button" class="bb-action-btn"
                   title="Протестировать все прошедшие акции на истории"
                   data-tickers="{{ run.matched_tickers|join:',' }}"
                   data-strategy-name="{{ run.strategy_name }}"
                   onclick="event.stopPropagation(); openBatchBacktestFromBtn(this)">
-            <i class="bi bi-layers-half me-1"></i>Бэктест ({{ run.matched_tickers|length }})
+            <i class="bi bi-layers-half"></i>Бэктест ({{ run.matched_tickers|length }})
           </button>
           <a href="{% url 'analysis_charts' %}?tickers={{ run.matched_tickers|join:',' }}"
-             class="btn btn-sm btn-outline-custom" style="border-radius:8px;" title="Открыть на графике"
+             class="bb-icon-btn" title="Открыть на графике"
              onclick="event.stopPropagation()">
             <i class="bi bi-graph-up"></i>
           </a>
           {% endif %}
-          <button class="btn btn-sm btn-outline-danger" style="border-radius:8px;"
+          <button type="button" class="bb-icon-btn bb-icon-btn-del" title="Удалить запись"
                   onclick="event.stopPropagation(); deleteRun({{ run.id }})">
             <i class="bi bi-trash"></i>
           </button>
@@ -435,51 +596,50 @@
         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <div class="d-flex flex-wrap align-items-end gap-2 mb-3 p-3 rounded-3"
-             style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Интервал</label>
-            <select id="bbTF" class="form-select form-select-sm" style="width:82px;padding-right:1.8rem;">
+        <div class="bb-controls">
+          <div class="bb-field">
+            <label for="bbTF">Интервал</label>
+            <select id="bbTF" class="form-select" style="width:82px;">
               <option value="1h">1h</option>
               <option value="4h">4h</option>
               <option value="1d" selected>1D</option>
               <option value="1w">1W</option>
             </select>
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Период</label>
-            <select id="bbPeriod" class="form-select form-select-sm" style="width:104px;padding-right:1.8rem;">
+          <div class="bb-field">
+            <label for="bbPeriod">Период</label>
+            <select id="bbPeriod" class="form-select" style="width:106px;">
               <option value="1y">1 год</option>
               <option value="2y">2 года</option>
               <option value="3y" selected>3 года</option>
               <option value="5y">5 лет</option>
             </select>
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Тейк, %</label>
-            <input id="bbTP" type="number" step="0.5" min="0" value="10" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbTP">Тейк, %</label>
+            <input id="bbTP" type="number" step="0.5" min="0" value="10" class="form-control num">
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Стоп, %</label>
-            <input id="bbSL" type="number" step="0.5" min="0" value="5" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbSL">Стоп, %</label>
+            <input id="bbSL" type="number" step="0.5" min="0" value="5" class="form-control num">
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;" title="Трейлинг-стоп: подтягивается за максимумом цены. 0 = выключен">Трейл., %</label>
-            <input id="bbTrail" type="number" step="0.5" min="0" max="50" value="0" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbTrail" title="Трейлинг-стоп: подтягивается за максимумом цены. 0 = выключен">Трейл., %</label>
+            <input id="bbTrail" type="number" step="0.5" min="0" max="50" value="0" class="form-control num">
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Баров</label>
-            <input id="bbMaxBars" type="number" step="1" min="1" max="500" value="20" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbMaxBars">Баров</label>
+            <input id="bbMaxBars" type="number" step="1" min="1" max="500" value="20" class="form-control num">
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Ком., %</label>
-            <input id="bbComm" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbComm">Ком., %</label>
+            <input id="bbComm" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control num">
           </div>
-          <div>
-            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;" title="Проскальзывание на вход и выход">Проск., %</label>
-            <input id="bbSlip" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control form-control-sm num" style="width:74px;">
+          <div class="bb-field">
+            <label for="bbSlip" title="Проскальзывание на вход и выход">Проск., %</label>
+            <input id="bbSlip" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control num">
           </div>
-          <button type="button" id="bbRunBtn" class="btn-pill-blue ms-auto" style="height:32px;padding:0 1.1rem;font-size:0.8rem;" onclick="runBatchBacktest()">
+          <button type="button" id="bbRunBtn" class="btn-pill-blue ms-auto" style="height:36px;padding:0 1.2rem;font-size:0.82rem;" onclick="runBatchBacktest()">
             <i class="bi bi-play-fill"></i>Пересчитать
           </button>
         </div>
@@ -787,8 +947,8 @@ function prependHistoryItem(data) {
     if (emptyEl) emptyEl.remove();
     tabHistory.insertAdjacentHTML('beforeend', `
       <div class="d-flex justify-content-end mb-3">
-        <button class="btn btn-outline-custom btn-sm text-danger" onclick="clearHistory()">
-          <i class="bi bi-trash me-1"></i>Очистить историю
+        <button type="button" class="btn-danger-soft" onclick="clearHistory()">
+          <i class="bi bi-trash"></i>Очистить историю
         </button>
       </div>
       <div id="historyList"></div>`);
@@ -805,20 +965,20 @@ function prependHistoryItem(data) {
     : `<div class="text-muted mt-1" style="font-size:.8rem;">Нет совпадений</div>`;
 
   const chartsBtn = matched.length
-    ? `<button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:8px;white-space:nowrap;"
+    ? `<button type="button" class="bb-action-btn"
                title="Протестировать все прошедшие акции на истории"
                onclick="event.stopPropagation(); openBatchBacktest(${JSON.stringify(matched).replace(/"/g, '&quot;')}, '${String(data.strategy_name || '').replace(/'/g, "\\'")}', '')">
-         <i class="bi bi-layers-half me-1"></i>Бэктест (${matched.length})
+         <i class="bi bi-layers-half"></i>Бэктест (${matched.length})
        </button>
        <a href="{% url 'analysis_charts' %}?tickers=${encodeURIComponent(matched.join(','))}"
-          class="btn btn-sm btn-outline-custom" style="border-radius:8px;" title="Открыть на графике"
+          class="bb-icon-btn" title="Открыть на графике"
           onclick="event.stopPropagation()">
          <i class="bi bi-graph-up"></i>
        </a>`
     : '';
 
   const delBtn = data.run_id
-    ? `<button class="btn btn-sm btn-outline-danger" style="border-radius:8px;"
+    ? `<button type="button" class="bb-icon-btn bb-icon-btn-del" title="Удалить запись"
                onclick="event.stopPropagation(); deleteRun(${data.run_id})">
          <i class="bi bi-trash"></i>
        </button>`
@@ -1011,8 +1171,8 @@ function renderBatchBacktest(data) {
         <td class="text-end num" title="R/R: ${Number(r.risk_reward_ratio || 0).toFixed(2)} · Макс. убытков подряд: ${r.max_loss_streak ?? 0}">${Number(r.profit_factor).toFixed(2)}</td>
         <td class="text-end">
           <a href="/analysis/backtest/?ticker=${encodeURIComponent(r.ticker)}&market=${encodeURIComponent(r.market)}${stratParam}"
-             target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.74rem;border-radius:7px;">
-            График
+             target="_blank" rel="noopener" class="bb-chart-link">
+            <i class="bi bi-graph-up"></i>График
           </a>
         </td>
       </tr>`;
