@@ -20,41 +20,160 @@ logger = logging.getLogger('apps.analysis')
 
 BACKTEST_PRESETS = [
     {
-        'id': 'preset_rsi_bounce',
-        'name': 'RSI < 35 (отскок от перепроданности)',
+        'id': 'preset_rsi_trend',
+        'name': 'RSI в тренде (Close > SMA 200)',
         'config': {
             'required_conditions': [
-                {'name': 'RSI < 35', 'indicator': 'rsi', 'params': {'length': 14}, 'operator': '<', 'value': 35}
+                {
+                    'name': 'Close > SMA(200)',
+                    'indicator': 'close',
+                    'params': {},
+                    'operator': '>',
+                    'value': None,
+                    'compare_to_indicator': 'sma',
+                    'compare_to_params': {'window': 200},
+                },
+                {
+                    'name': 'RSI(14) < 35',
+                    'indicator': 'rsi',
+                    'params': {'window': 14},
+                    'operator': '<',
+                    'value': 35,
+                },
             ],
             'optional_groups': [],
+            'exit_conditions': [
+                {'name': 'RSI(14) > 70', 'indicator': 'rsi', 'params': {'window': 14}, 'operator': '>', 'value': 70},
+            ],
+        },
+    },
+    {
+        'id': 'preset_rsi_bounce',
+        'name': 'Отскок RSI (35 → 70)',
+        'config': {
+            'required_conditions': [
+                {'name': 'RSI(14) < 35', 'indicator': 'rsi', 'params': {'window': 14}, 'operator': '<', 'value': 35},
+            ],
+            'optional_groups': [],
+            'exit_conditions': [
+                {'name': 'RSI(14) > 70', 'indicator': 'rsi', 'params': {'window': 14}, 'operator': '>', 'value': 70},
+            ],
         },
     },
     {
         'id': 'preset_ema_cross',
-        'name': 'EMA 20 × EMA 50 (золотой крест)',
+        'name': 'Золотой крест EMA 20/50',
         'config': {
             'required_conditions': [
                 {
-                    'name': 'EMA 20 cross_up EMA 50',
+                    'name': 'EMA(20) cross_up EMA(50)',
                     'indicator': 'ema',
-                    'params': {'length': 20},
+                    'params': {'window': 20},
                     'operator': 'cross_up',
                     'value': None,
                     'compare_to_indicator': 'ema',
-                    'compare_to_params': {'length': 50},
-                }
+                    'compare_to_params': {'window': 50},
+                },
             ],
             'optional_groups': [],
+            'exit_conditions': [
+                {
+                    'name': 'EMA(20) cross_down EMA(50)',
+                    'indicator': 'ema',
+                    'params': {'window': 20},
+                    'operator': 'cross_down',
+                    'value': None,
+                    'compare_to_indicator': 'ema',
+                    'compare_to_params': {'window': 50},
+                },
+            ],
         },
     },
     {
-        'id': 'preset_rsi_trend',
-        'name': 'RSI < 45 + EMA 20 > EMA 50 (по тренду)',
+        'id': 'preset_ema_adx',
+        'name': 'Тренд EMA + сила ADX',
         'config': {
             'required_conditions': [
-                {'name': 'RSI < 45', 'indicator': 'rsi', 'params': {'length': 14}, 'operator': '<', 'value': 45},
+                {
+                    'name': 'EMA(20) > EMA(50)',
+                    'indicator': 'ema',
+                    'params': {'window': 20},
+                    'operator': '>',
+                    'value': None,
+                    'compare_to_indicator': 'ema',
+                    'compare_to_params': {'window': 50},
+                },
+                {
+                    'name': 'ADX(14) > 25',
+                    'indicator': 'adx',
+                    'params': {'window': 14},
+                    'operator': '>',
+                    'value': 25,
+                },
             ],
             'optional_groups': [],
+            'exit_conditions': [
+                {
+                    'name': 'EMA(20) cross_down EMA(50)',
+                    'indicator': 'ema',
+                    'params': {'window': 20},
+                    'operator': 'cross_down',
+                    'value': None,
+                    'compare_to_indicator': 'ema',
+                    'compare_to_params': {'window': 50},
+                },
+            ],
+        },
+    },
+    {
+        'id': 'preset_bb_revert',
+        'name': 'Возврат по Bollinger (20, 2)',
+        'config': {
+            'required_conditions': [
+                {
+                    'name': 'Close < BB Lower(20, 2)',
+                    'indicator': 'close',
+                    'params': {},
+                    'operator': '<',
+                    'value': None,
+                    'compare_to_indicator': 'bb_lower',
+                    'compare_to_params': {'window': 20, 'std': 2},
+                },
+            ],
+            'optional_groups': [],
+            'exit_conditions': [
+                {
+                    'name': 'Close > BB Mid(20)',
+                    'indicator': 'close',
+                    'params': {},
+                    'operator': '>',
+                    'value': None,
+                    'compare_to_indicator': 'bb_mid',
+                    'compare_to_params': {'window': 20},
+                },
+            ],
+        },
+    },
+    {
+        'id': 'preset_macd_impulse',
+        'name': 'Импульс MACD + EMA 50',
+        'config': {
+            'required_conditions': [
+                {'name': 'MACD(12,26) > 0', 'indicator': 'macd', 'params': {'fast': 12, 'slow': 26}, 'operator': '>', 'value': 0},
+                {
+                    'name': 'Close > EMA(50)',
+                    'indicator': 'close',
+                    'params': {},
+                    'operator': '>',
+                    'value': None,
+                    'compare_to_indicator': 'ema',
+                    'compare_to_params': {'window': 50},
+                },
+            ],
+            'optional_groups': [],
+            'exit_conditions': [
+                {'name': 'RSI(14) > 72', 'indicator': 'rsi', 'params': {'window': 14}, 'operator': '>', 'value': 72},
+            ],
         },
     },
 ]
