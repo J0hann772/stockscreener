@@ -1,10 +1,9 @@
 from django.contrib import admin
-from django.shortcuts import redirect
 from django.urls import path, include
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 urlpatterns = [
-
+    path('favicon.ico', RedirectView.as_view(url='/static/img/favicon.ico', permanent=True)),
     path('admin/', admin.site.urls),
     path('', TemplateView.as_view(template_name='index.html'), name='index'),
     path('howto/', TemplateView.as_view(template_name='howto.html'), name='howto'),
