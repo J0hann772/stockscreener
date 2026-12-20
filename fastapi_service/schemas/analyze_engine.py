@@ -129,7 +129,14 @@ def _compute_indicator_series(
     from indicators.factory import IndicatorFactory
 
     ind_key = (indicator_name or "").strip().lower()
-    p = params or {}
+    p = dict(params or {})
+    # Унификация имён параметров: UI/пресеты передают 'window', а IndicatorFactory ожидает 'length' (и 'k' для stochastic)
+    if "window" in p and "length" not in p:
+        p["length"] = int(p["window"])
+    if ind_key == "stochastic" and "length" in p and "k" not in p:
+        p["k"] = int(p["length"])
+    if "length" in p and "window" not in p:
+        p["window"] = int(p["length"])
 
     # Базовые ценовые/объёмные серии и популярные индикаторы для реальных стратегий
     if ind_key == "close":
@@ -140,11 +147,11 @@ def _compute_indicator_series(
         return df[col].astype(float)
     if ind_key == "vol_sma":
         col = "Volume" if "Volume" in df.columns else "volume"
-        w = max(1, int(p.get("window", 20)))
+        w = max(1, int(p.get("length", 20)))
         return df[col].astype(float).rolling(window=w).mean()
     if ind_key in ("bb_lower", "bb_upper", "bb_mid"):
         col = "Close" if "Close" in df.columns else "close"
-        w = max(2, int(p.get("window", 20)))
+        w = max(2, int(p.get("length", 20)))
         std_mult = float(p.get("std", 2.0))
         close_s = df[col].astype(float)
         mid = close_s.rolling(window=w).mean()
@@ -154,13 +161,13 @@ def _compute_indicator_series(
         return (mid - std_mult * std) if ind_key == "bb_lower" else (mid + std_mult * std)
     if ind_key == "roc":
         col = "Close" if "Close" in df.columns else "close"
-        w = max(1, int(p.get("window", 10)))
+        w = max(1, int(p.get("length", 10)))
         close_s = df[col].astype(float)
         return (close_s / close_s.shift(w) - 1.0) * 100.0
 
     try:
         # Создаем экземпляр индикатора через фабрику
-        indicator = IndicatorFactory.create(indicator_name, config=params)
+        indicator = IndicatorFactory.create(indicator_name, config=p)
         
         # Индикаторы и pandas_ta обычно ожидают колонки в нижнем регистре (open, high, low, close, volume)
         df_calc = df.copy()
