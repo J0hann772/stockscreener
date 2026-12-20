@@ -471,10 +471,12 @@ def backtest_view(request):
     """Страница честного бэктестера стратегий (Analytics Cockpit)."""
     strategies = Strategy.objects.filter(user=request.user, is_active=True)
     user_tickers = list(Ticker.objects.filter(user=request.user).values_list('symbol', 'market'))
-    default_ticker = request.GET.get('ticker', '').strip().upper() or (user_tickers[0][0] if user_tickers else 'SBER')
+    moex_first = [pair for pair in user_tickers if pair[1] == 'MOEX']
+    default_pair = moex_first[0] if moex_first else (user_tickers[0] if user_tickers else ('SBER', 'MOEX'))
+    default_ticker = request.GET.get('ticker', '').strip().upper() or default_pair[0]
     default_market = request.GET.get('market', '').strip().upper()
     if default_market not in ('MOEX', 'US'):
-        default_market = user_tickers[0][1] if user_tickers else 'MOEX'
+        default_market = default_pair[1]
 
     default_strategy = request.GET.get('strategy', '').strip()
 

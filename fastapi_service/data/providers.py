@@ -449,9 +449,49 @@ class MoexProvider(BaseMarketProvider):
 
 
 class YahooProvider(BaseMarketProvider):
-    """Провайдер акций США через Yahoo Finance с ограничением параллелизма."""
+    """Провайдер акций США через Yahoo Finance с прямым v8 chart API (без fc.yahoo.com cookies)."""
 
     _semaphore = threading.Semaphore(3)
+    _headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+        "Accept": "application/json",
+    }
+
+    def _fetch_chart_direct(self, sym: str, yf_period: str, yf_interval: str) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+        """Прямой запрос к query1.finance.yahoo.com/v8/finance/chart без cookie/crumb."""
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}"
+        resp = httpx.get(
+            url,
+            params={"range": yf_period, "interval": yf_interval, "events": "div,splits"},
+            headers=self._headers,
+            timeout=10.0,
+            follow_redirects=True,
+        )
+        if resp.status_code != 200:
+            raise RuntimeError(f"Yahoo chart HTTP {resp.status_code}")
+        payload = resp.json()
+        chart = payload.get("chart") or {}
+        results = chart.get("result") or []
+        if not results:
+            raise LookupError(f"Тикер {sym} не найден на Yahoo Finance")
+        item = results[0]
+        meta = item.get("meta") or {}
+        timestamps = item.get("timestamp") or []
+        quote = ((item.get("indicators") or {}).get("quote") or [{}])[0]
+        if not timestamps or not quote:
+            return pd.DataFrame(), meta
+
+        df = pd.DataFrame(
+            {
+                "Open": quote.get("open"),
+                "High": quote.get("high"),
+                "Low": quote.get("low"),
+                "Close": quote.get("close"),
+                "Volume": quote.get("volume"),
+            },
+            index=pd.to_datetime(timestamps, unit="s", utc=True).tz_convert(None),
+        )
+        return normalize_ohlcv_df(df), meta
 
     def fetch_ohlcv(self, ticker: str, period: str = "2y", tf: str = "1d") -> pd.DataFrame:
         sym = ticker.strip().upper()
@@ -463,22 +503,32 @@ class YahooProvider(BaseMarketProvider):
         else:
             yf_period, yf_interval = period or "2y", "1d"
 
+        df = pd.DataFrame()
+        # 1. Быстрый прямой запрос без fc.yahoo.com cookie/crumb (работает стабильнее из РФ)
         try:
             with self._semaphore:
-                df = yf.download(
-                    sym,
-                    period=yf_period,
-                    interval=yf_interval,
-                    progress=False,
-                    threads=False,
-                    auto_adjust=False,
-                    timeout=10,
-                )
+                df, _ = self._fetch_chart_direct(sym, yf_period, yf_interval)
         except Exception as exc:
-            logger.error("Yahoo fetch_ohlcv error for %s (tf=%s): %s", sym, tf_key, exc)
-            return pd.DataFrame()
+            logger.warning("Yahoo direct chart failed for %s (tf=%s, period=%s): %s; trying yfinance", sym, tf_key, yf_period, exc)
 
-        df = normalize_ohlcv_df(df)
+        # 2. Fallback на yfinance только если прямой запрос не вернул данные
+        if df.empty:
+            try:
+                with self._semaphore:
+                    raw = yf.download(
+                        sym,
+                        period=yf_period,
+                        interval=yf_interval,
+                        progress=False,
+                        threads=False,
+                        auto_adjust=False,
+                        timeout=8,
+                    )
+                df = normalize_ohlcv_df(raw)
+            except Exception as exc:
+                logger.error("Yahoo fetch_ohlcv error for %s (tf=%s): %s", sym, tf_key, exc)
+                return pd.DataFrame()
+
         if tf_key == "4h" and not df.empty:
             df = resample_ohlcv(df, "4h")
             df = normalize_ohlcv_df(df)
@@ -486,11 +536,47 @@ class YahooProvider(BaseMarketProvider):
 
     def fetch_stock_info(self, ticker: str) -> Dict[str, Any]:
         sym = ticker.strip().upper()
-        with self._semaphore:
-            info = yf.Ticker(sym).info
+        info: Dict[str, Any] = {}
+        try:
+            with self._semaphore:
+                info = yf.Ticker(sym).info or {}
+        except Exception as exc:
+            logger.warning("Yahoo Ticker.info failed for %s: %s; falling back to v8 chart meta", sym, exc)
 
         if not info or (not info.get("symbol") and not info.get("shortName")):
-            raise LookupError(f"Тикер {sym} не найден")
+            # Fallback через публичный v8 chart meta (не требует crumb/cookies)
+            try:
+                with self._semaphore:
+                    _, meta = self._fetch_chart_direct(sym, "5d", "1d")
+            except LookupError:
+                raise
+            except Exception as exc:
+                raise LookupError(f"Тикер {sym} не найден: {exc}") from exc
+
+            if not meta or not meta.get("symbol"):
+                raise LookupError(f"Тикер {sym} не найден")
+
+            price = meta.get("regularMarketPrice") or meta.get("chartPreviousClose") or meta.get("previousClose")
+            return {
+                "market": "US",
+                "symbol": safe_val(meta.get("symbol"), sym),
+                "name": safe_val(meta.get("longName") or meta.get("shortName"), sym),
+                "sector": "—",
+                "industry": "—",
+                "country": "США",
+                "currency": safe_val(meta.get("currency"), "USD"),
+                "exchange": safe_val(meta.get("fullExchangeName") or meta.get("exchangeName")),
+                "website": "—",
+                "description": "—",
+                "price": price,
+                "previous_close": safe_val(meta.get("chartPreviousClose") or meta.get("previousClose")),
+                "open": safe_val(meta.get("regularMarketPrice")),
+                "day_low": safe_val(meta.get("regularMarketDayLow")),
+                "day_high": safe_val(meta.get("regularMarketDayHigh")),
+                "week_52_low": safe_val(meta.get("fiftyTwoWeekLow")),
+                "week_52_high": safe_val(meta.get("fiftyTwoWeekHigh")),
+                "volume": fmt_num(meta.get("regularMarketVolume")),
+            }
 
         price = info.get("currentPrice") or info.get("regularMarketPrice") or info.get("previousClose")
 
