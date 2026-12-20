@@ -484,6 +484,8 @@ async def backtest(request: BacktestRequest, _=Depends(verify_internal_key)):
     from schemas.backtest_engine import run_backtest
 
     try:
+        import time as _t
+        t0 = _t.perf_counter()
         result = await loop.run_in_executor(
             None,
             lambda: run_backtest(
@@ -502,6 +504,18 @@ async def backtest(request: BacktestRequest, _=Depends(verify_internal_key)):
                 initial_capital=request.initial_capital,
             ),
         )
+        from datetime import datetime, timezone
+        service.cache.incr_daily_metric("backtest_runs")
+        service.cache.push_ops_event({
+            "ts": datetime.now(timezone.utc).strftime("%d.%m %H:%M:%S"),
+            "type": "backtest",
+            "target": sym,
+            "market": mkt,
+            "tf": tf,
+            "period": period,
+            "trades": result["metrics"]["trades_count"],
+            "elapsed_ms": int((_t.perf_counter() - t0) * 1000),
+        })
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
@@ -634,6 +648,19 @@ async def backtest_batch(request: BatchBacktestRequest, _=Depends(verify_interna
 
     elapsed_ms = int((_time.perf_counter() - t0) * 1000)
 
+    from datetime import datetime, timezone
+    service.cache.incr_daily_metric("batch_runs")
+    service.cache.push_ops_event({
+        "ts": datetime.now(timezone.utc).strftime("%d.%m %H:%M:%S"),
+        "type": "batch",
+        "target": f"{tested_count} тик.",
+        "market": "/".join(markets_present) if markets_present else "—",
+        "tf": tf,
+        "period": period,
+        "trades": total_trades,
+        "elapsed_ms": elapsed_ms,
+    })
+
     return {
         "period": period,
         "tf": tf,
@@ -661,3 +688,10 @@ async def backtest_batch(request: BatchBacktestRequest, _=Depends(verify_interna
         "results": results,
         "errors": errors,
     }
+
+
+@app.get("/ops-stats/")
+async def ops_stats(_=Depends(verify_internal_key)):
+    """Внутренняя сводка нагрузки API и последних запусков для страницы администратора."""
+    service = get_market_data_service()
+    return service.cache.get_ops_summary(days=7)

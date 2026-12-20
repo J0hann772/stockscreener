@@ -404,3 +404,31 @@ class BacktestAndTgInterestTest(TestCase):
         obj = TelegramAlertRequest.objects.get(user=self.user)
         self.assertEqual(obj.telegram_handle, '@trader_test')
         self.assertEqual(obj.ticker, 'SBER')
+
+    @patch('apps.analysis.views.httpx.get')
+    def test_ops_dashboard_superuser_only(self, mock_get):
+        url = reverse('analysis_ops')
+        # Обычный пользователь -> 403
+        self.assertEqual(self.client.get(url).status_code, 403)
+        # Неавторизованный -> 302 на логин
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+        # Суперпользователь -> 200
+        su = User.objects.create_superuser('opsadmin', 'ops@example.com', 'strongpass123')
+        self.client.force_login(su)
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            'today_date': '2026-12-20',
+            'today': {'moex_calls': 5, 'moex_cache_hits': 15, 'yahoo_calls': 2, 'yahoo_cache_hits': 8, 'yahoo_errors': 0, 'backtest_runs': 3, 'batch_runs': 1, 'screener_runs': 0},
+            'week': {'moex_calls': 5, 'moex_cache_hits': 15, 'yahoo_calls': 2, 'yahoo_cache_hits': 8, 'yahoo_errors': 0, 'backtest_runs': 3, 'batch_runs': 1, 'screener_runs': 0},
+            'cache_hit_rate_today': {'moex': 75.0, 'yahoo': 80.0},
+            'daily': [],
+            'events': [{'ts': '20.12 12:00:00', 'type': 'backtest', 'target': 'SBER', 'market': 'MOEX', 'tf': '1d', 'period': '3y', 'trades': 19, 'elapsed_ms': 42}],
+            'redis_keys': 12,
+        }
+        mock_get.return_value = mock_resp
+        resp = self.client.get(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, 'Мониторинг платформы')
+        self.assertContains(resp, 'SBER')

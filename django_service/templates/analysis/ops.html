@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+{% block title %}Мониторинг | StockScreener{% endblock %}
+
+{% block extra_css %}
+<style>
+.ops-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 1rem 1.15rem;
+    height: 100%;
+}
+.ops-lbl {
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+}
+.ops-val {
+    font-size: 1.55rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+.ops-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+.ops-table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+.ops-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.015);
+}
+.ops-pill {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.16rem 0.52rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.ops-pill-bt {
+    background: rgba(29, 111, 242, 0.16);
+    color: #60a5fa;
+    border: 1px solid rgba(29, 111, 242, 0.35);
+}
+.ops-pill-batch {
+    background: rgba(34, 197, 94, 0.14);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing:-0.02em;">Мониторинг платформы</h3>
+        <div class="small" style="color:var(--text-muted);">
+            Доступно только суперпользователю · UTC {{ ops.today_date }}
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'analysis_ops' %}" class="btn-pill-ghost"><i class="bi bi-arrow-clockwise"></i>Обновить</a>
+        <a href="/admin/" class="btn-pill-ghost"><i class="bi bi-shield-lock"></i>Админка Django</a>
+    </div>
+</div>
+
+{% if ops_error %}
+<div class="alert alert-warning py-2 small mb-3">{{ ops_error }}</div>
+{% endif %}
+
+<!-- ── Пользователи и активность ─────────────────────────────────────────── -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="ops-card">
+            <div class="ops-lbl">Пользователей всего</div>
+            <div class="ops-val text-white">{{ total_users }}</div>
+            <div class="ops-sub">Новых за 7 дн.: +{{ new_7d }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ops-card">
+            <div class="ops-lbl">Активных (входили)</div>
+            <div class="ops-val text-white">{{ active_24h }}</div>
+            <div class="ops-sub">За 24 ч · За 7 дн.: {{ active_7d }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ops-card">
+            <div class="ops-lbl">Заявок Telegram</div>
+            <div class="ops-val" style="color:#60a5fa;">{{ tg_count }}</div>
+            <div class="ops-sub">Fake Door (спрос на алерты)</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="ops-card">
+            <div class="ops-lbl">Скринеров / Бэктестов</div>
+            <div class="ops-val text-white">{{ screeners_24h }} / {{ ops.today.backtest_runs }}</div>
+            <div class="ops-sub">24 ч (всего скрин.: {{ total_screeners }}) · Пакетных: {{ ops.today.batch_runs }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Нагрузка внешних API и лимиты ─────────────────────────────────────── -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="ops-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <div class="ops-lbl mb-0">MOEX ISS API (РФ)</div>
+                    <div class="small" style="color:#64748b;">Официального жёсткого суточного лимита нет · ориентир ~3 000/ч</div>
+                </div>
+                <span class="ops-pill ops-pill-batch">Кэш: {{ ops.cache_hit_rate_today.moex }}%</span>
+            </div>
+            <div class="row g-2 mt-1">
+                <div class="col-4">
+                    <div class="ops-lbl">Сегодня</div>
+                    <div class="fw-bold fs-4 num text-white">{{ ops.today.moex_calls }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="ops-lbl">Из кэша</div>
+                    <div class="fw-bold fs-4 num positive">{{ ops.today.moex_cache_hits }}</div>
+                </div>
+                <div class="col-4">
+                    <div class="ops-lbl">За 7 дн.</div>
+                    <div class="fw-bold fs-4 num" style="color:#cbd5e1;">{{ ops.week.moex_calls }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-6">
+        <div class="ops-card">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+                <div>
+                    <div class="ops-lbl mb-0">Yahoo Finance (US, неофициальный)</div>
+                    <div class="small" style="color:#64748b;">Офиц. лимита нет · ориентир ~1 000–2 000/ч с 1 IP</div>
+                </div>
+                <span class="ops-pill ops-pill-bt">Кэш: {{ ops.cache_hit_rate_today.yahoo }}%</span>
+            </div>
+            <div class="row g-2 mt-1">
+                <div class="col-3">
+                    <div class="ops-lbl">Сегодня</div>
+                    <div class="fw-bold fs-4 num text-white">{{ ops.today.yahoo_calls }}</div>
+                </div>
+                <div class="col-3">
+                    <div class="ops-lbl">Из кэша</div>
+                    <div class="fw-bold fs-4 num positive">{{ ops.today.yahoo_cache_hits }}</div>
+                </div>
+                <div class="col-3">
+                    <div class="ops-lbl">Ошибки</div>
+                    <div class="fw-bold fs-4 num {% if ops.today.yahoo_errors %}negative{% else %}text-muted{% endif %}">{{ ops.today.yahoo_errors }}</div>
+                </div>
+                <div class="col-3">
+                    <div class="ops-lbl">За 7 дн.</div>
+                    <div class="fw-bold fs-4 num" style="color:#cbd5e1;">{{ ops.week.yahoo_calls }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Нагрузка по дням (7 дней) ─────────────────────────────────────────── -->
+{% if ops.daily %}
+<div class="ops-table-card">
+    <div class="ops-head">
+        <div class="fw-semibold small text-white">Статистика API по дням (UTC)</div>
+        <div class="small" style="color:#64748b;">Ключей в кэше: {{ ops.redis_keys }}</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th class="text-end">MOEX (API)</th>
+                    <th class="text-end">MOEX (кэш)</th>
+                    <th class="text-end">US (API)</th>
+                    <th class="text-end">US (кэш)</th>
+                    <th class="text-end">Ошибки US</th>
+                    <th class="text-end">Бэктесты</th>
+                    <th class="text-end">Пакетные</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in ops.daily %}
+                <tr>
+                    <td class="num">{{ row.date }}</td>
+                    <td class="text-end num">{{ row.moex_calls }}</td>
+                    <td class="text-end num positive">{{ row.moex_cache_hits }}</td>
+                    <td class="text-end num">{{ row.yahoo_calls }}</td>
+                    <td class="text-end num positive">{{ row.yahoo_cache_hits }}</td>
+                    <td class="text-end num {% if row.yahoo_errors %}negative{% endif %}">{{ row.yahoo_errors }}</td>
+                    <td class="text-end num">{{ row.backtest_runs }}</td>
+                    <td class="text-end num">{{ row.batch_runs }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Последние бэктесты и скринеры ─────────────────────────────────────── -->
+<div class="row g-3">
+    <div class="col-12 col-xl-6">
+        <div class="ops-table-card">
+            <div class="ops-head">
+                <div class="fw-semibold small text-white">Последние бэктесты</div>
+                <div class="small" style="color:#64748b;">Лог последних 30 событий (UTC)</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Время</th>
+                            <th>Тип</th>
+                            <th>Цель</th>
+                            <th>ТФ / Период</th>
+                            <th class="text-end">Сделок</th>
+                            <th class="text-end">мс</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for e in ops.events %}
+                        <tr>
+                            <td class="num" style="color:#8b949e;">{{ e.ts }}</td>
+                            <td>
+                                {% if e.type == 'batch' %}
+                                <span class="ops-pill ops-pill-batch">Пакет</span>
+                                {% else %}
+                                <span class="ops-pill ops-pill-bt">Бэктест</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-semibold">{{ e.target }} <span style="color:#64748b;font-weight:400;">{{ e.market }}</span></td>
+                            <td class="num">{{ e.tf }} / {{ e.period }}</td>
+                            <td class="text-end num">{{ e.trades }}</td>
+                            <td class="text-end num" style="color:#8b949e;">{{ e.elapsed_ms }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6" class="text-center py-4" style="color:#64748b;">Запусков бэктеста ещё не было</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-6">
+        <div class="ops-table-card">
+            <div class="ops-head">
+                <div class="fw-semibold small text-white">Последние скринеры</div>
+                <div class="small" style="color:#64748b;">Из базы данных</div>
+            </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Время</th>
+                            <th>Юзер</th>
+                            <th>Стратегия</th>
+                            <th class="text-end">Прошло</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in recent_screeners %}
+                        <tr>
+                            <td class="num" style="color:#8b949e;">{{ s.created_at|date:"d.m H:i" }}</td>
+                            <td>{{ s.user.username }}</td>
+                            <td class="text-truncate" style="max-width:180px;">{{ s.strategy_name }}</td>
+                            <td class="text-end num">{{ s.tickers_matched }} / {{ s.tickers_analyzed }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-4" style="color:#64748b;">Скринер ещё не запускался</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="ops-table-card">
+            <div class="ops-head">
+                <div class="fw-semibold small text-white">Последние заявки Telegram</div>
+                <a href="/admin/analysis/telegramalertrequest/" class="small text-decoration-none">Все в админке →</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table-custom">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Telegram</th>
+                            <th>Тикер</th>
+                            <th>Стратегия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for t in recent_tg %}
+                        <tr>
+                            <td class="num" style="color:#8b949e;">{{ t.created_at|date:"d.m H:i" }}</td>
+                            <td class="fw-semibold" style="color:#60a5fa;">{{ t.telegram_handle }}</td>
+                            <td class="num">{{ t.ticker|default:"—" }} {% if t.market %}<span style="color:#64748b;">{{ t.market }}</span>{% endif %}</td>
+                            <td class="text-truncate" style="max-width:160px;">{{ t.strategy_name|default:"—" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center py-4" style="color:#64748b;">Заявок пока нет</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

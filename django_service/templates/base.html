@@ -78,6 +78,10 @@
                         </div>
                         <ul class="dropdown-menu dropdown-menu-end">
                             <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-sliders me-2"></i>Профиль</a></li>
+                            {% if user.is_superuser %}
+                            <li><a class="dropdown-item" href="{% url 'analysis_ops' %}"><i class="bi bi-activity me-2 text-primary"></i>Мониторинг</a></li>
+                            <li><a class="dropdown-item" href="/admin/"><i class="bi bi-shield-lock me-2"></i>Админка</a></li>
+                            {% endif %}
                             <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{% url 'logout' %}" method="post" style="display: inline;">

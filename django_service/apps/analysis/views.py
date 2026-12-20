@@ -737,3 +737,76 @@ def api_tg_interest(request):
         'success': True,
         'message': f'Заявка для {handle} сохранена — сообщим, когда запустим Telegram-бота!',
     })
+
+
+@login_required
+def ops_dashboard_view(request):
+    """Панель мониторинга нагрузки API, пользователей и запусков (только superuser)."""
+    from datetime import timedelta
+    from django.contrib.auth.models import User
+    from django.http import HttpResponseForbidden
+    from django.utils import timezone
+
+    if not request.user.is_superuser:
+        return HttpResponseForbidden('Доступ разрешён только администратору.')
+
+    now = timezone.now()
+    total_users = User.objects.count()
+    active_24h = User.objects.filter(last_login__gte=now - timedelta(hours=24)).count()
+    active_7d = User.objects.filter(last_login__gte=now - timedelta(days=7)).count()
+    new_7d = User.objects.filter(date_joined__gte=now - timedelta(days=7)).count()
+
+    tg_count = TelegramAlertRequest.objects.count()
+    recent_tg = TelegramAlertRequest.objects.select_related('user').all()[:15]
+
+    total_screeners = AnalysisRun.objects.count()
+    screeners_24h = AnalysisRun.objects.filter(created_at__gte=now - timedelta(hours=24)).count()
+    recent_screeners = AnalysisRun.objects.select_related('user').all()[:15]
+
+    fastapi_url = getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001')
+    internal_key = getattr(settings, 'INTERNAL_API_KEY', '')
+    ops_error = None
+    ops_stats = {
+        'today_date': now.strftime('%Y-%m-%d'),
+        'today': {
+            'moex_calls': 0, 'moex_cache_hits': 0,
+            'yahoo_calls': 0, 'yahoo_cache_hits': 0, 'yahoo_errors': 0,
+            'backtest_runs': 0, 'batch_runs': 0, 'screener_runs': 0,
+        },
+        'week': {
+            'moex_calls': 0, 'moex_cache_hits': 0,
+            'yahoo_calls': 0, 'yahoo_cache_hits': 0, 'yahoo_errors': 0,
+            'backtest_runs': 0, 'batch_runs': 0, 'screener_runs': 0,
+        },
+        'cache_hit_rate_today': {'moex': 0.0, 'yahoo': 0.0},
+        'daily': [],
+        'events': [],
+        'redis_keys': 0,
+    }
+
+    try:
+        resp = httpx.get(
+            f'{fastapi_url}/ops-stats/',
+            headers={'X-Internal-Key': internal_key},
+            timeout=5.0,
+        )
+        if resp.status_code == 200:
+            ops_stats = resp.json()
+        else:
+            ops_error = f'Сервис аналитики вернул HTTP {resp.status_code}'
+    except Exception as exc:
+        ops_error = f'Не удалось получить статистику API: {exc}'
+
+    return render(request, 'analysis/ops.html', {
+        'total_users': total_users,
+        'active_24h': active_24h,
+        'active_7d': active_7d,
+        'new_7d': new_7d,
+        'tg_count': tg_count,
+        'recent_tg': recent_tg,
+        'total_screeners': total_screeners,
+        'screeners_24h': screeners_24h,
+        'recent_screeners': recent_screeners,
+        'ops': ops_stats,
+        'ops_error': ops_error,
+    })

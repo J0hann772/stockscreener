@@ -688,13 +688,25 @@ class MarketDataService:
 
         cached = self.cache.get(sym, period, market=mkt, tf=tf_key)
         if cached is not None:
+            self._safe_incr("moex_cache_hits" if mkt == "MOEX" else "yahoo_cache_hits")
             return cached
 
+        self._safe_incr("moex_calls" if mkt == "MOEX" else "yahoo_calls")
         df = self._provider(mkt).fetch_ohlcv(sym, period=period, tf=tf_key)
+        if mkt == "US" and (df is None or df.empty):
+            self._safe_incr("yahoo_errors")
         if df is not None and not df.empty:
             ttl = TF_CACHE_TTL.get(tf_key, 3600)
             self.cache.set(sym, period, df, market=mkt, tf=tf_key, ttl=ttl)
         return df
+
+    def _safe_incr(self, metric: str) -> None:
+        fn = getattr(self.cache, "incr_daily_metric", None)
+        if callable(fn):
+            try:
+                fn(metric)
+            except Exception:
+                pass
 
     def get_stock_info(self, ticker: str, market: str = "US") -> Dict[str, Any]:
         mkt = normalize_market(market, "US")
@@ -703,9 +715,16 @@ class MarketDataService:
 
         cached = self.cache.get_json(cache_key)
         if cached is not None:
+            self._safe_incr("moex_cache_hits" if mkt == "MOEX" else "yahoo_cache_hits")
             return cached
 
-        info = self._provider(mkt).fetch_stock_info(sym)
+        self._safe_incr("moex_calls" if mkt == "MOEX" else "yahoo_calls")
+        try:
+            info = self._provider(mkt).fetch_stock_info(sym)
+        except Exception:
+            if mkt == "US":
+                self._safe_incr("yahoo_errors")
+            raise
         ttl = 300 if mkt == "MOEX" else 600
         self.cache.set_json(cache_key, info, ttl=ttl)
         return info
