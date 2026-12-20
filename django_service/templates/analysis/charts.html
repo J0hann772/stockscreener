@@ -132,7 +132,7 @@
 const PROFILE_TICKERS = [{% for t in profile_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const PRELOAD_TICKERS = [{% for t in preload_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const TICKER_MARKETS = {{ profile_ticker_markets_json|default:"{}"|safe }};
-const FASTAPI_URL = 'http://localhost:8001';
+const FASTAPI_URL = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8001' : '';
 // tf -> { intraday: bool }
 const INTRADAY_TFS = new Set(['5m','30m','1h','4h']);
 

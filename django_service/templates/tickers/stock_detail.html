@@ -127,7 +127,7 @@
 <script>
 const SYMBOL = '{{ symbol }}';
 const MARKET = '{{ market }}';
-const FASTAPI = 'http://localhost:8001';
+const FASTAPI = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? 'http://localhost:8001' : '';
 const CSRF = '{{ csrf_token }}';
 const ANALYZE_URL = '{% url "analysis_api_analyze_single" %}';
 
