@@ -110,7 +110,11 @@
     <div class="col-md-4">
       <label class="form-label" style="font-size:.85rem;font-weight:600;">Добавить тикер (временно)</label>
       <div class="input-group">
-        <input type="text" id="addInput" class="form-control" placeholder="Например: MSFT" oninput="this.classList.remove('is-invalid')">
+        <select id="addMarketSelect" class="form-select" style="max-width:105px;">
+          <option value="MOEX" selected>MOEX</option>
+          <option value="US">US</option>
+        </select>
+        <input type="text" id="addInput" class="form-control" placeholder="Например: SBER" oninput="this.classList.remove('is-invalid')">
         <button class="btn btn-primary-custom ms-2" onclick="addTicker()"><i class="bi bi-plus-lg me-1"></i>Добавить</button>
       </div>
     </div>
@@ -127,6 +131,7 @@
 // Данные
 const PROFILE_TICKERS = [{% for t in profile_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
 const PRELOAD_TICKERS = [{% for t in preload_tickers %}"{{ t }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+const TICKER_MARKETS = {{ profile_ticker_markets_json|default:"{}"|safe }};
 const FASTAPI_URL = 'http://localhost:8001';
 // tf -> { intraday: bool }
 const INTRADAY_TFS = new Set(['5m','30m','1h','4h']);
@@ -141,10 +146,10 @@ const chartSeriesMap  = new Map();  // sym -> { candle, volume }
 function getThemeColors() {
   const isDark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
   return {
-    background:  isDark ? '#0f172a' : '#ffffff',
+    background:  isDark ? '#111827' : '#ffffff',
     textColor:   isDark ? '#94a3b8' : '#64748b',
-    gridColor:   isDark ? '#1e293b' : '#f1f5f9',
-    borderColor: isDark ? '#334155' : '#e2e8f0',
+    gridColor:   isDark ? 'rgba(148, 163, 184, 0.08)' : '#f1f5f9',
+    borderColor: isDark ? 'rgba(148, 163, 184, 0.16)' : '#e2e8f0',
   };
 }
 
@@ -226,6 +231,8 @@ function addTicker() {
     return;
   }
 
+  const selectedMarket = document.getElementById('addMarketSelect').value || 'MOEX';
+  TICKER_MARKETS[sym] = selectedMarket;
   if (!tickers.includes(sym)) {
     tickers.unshift(sym); // Добавляем в начало
     input.value = '';
@@ -309,9 +316,13 @@ function renderCharts() {
       const card = document.createElement('div');
       card.className = 'chart-card';
       
+      const mkt = TICKER_MARKETS[sym] || 'US';
       card.innerHTML = `
         <div class="chart-card-header">
-          <a class="sym" href="/tickers/stocks/${sym}/" style="text-decoration:none;color:inherit;" title="Открыть подробнее">${sym}</a>
+          <div>
+            <a class="sym" href="/tickers/stocks/${sym}/?market=${mkt}" style="text-decoration:none;color:inherit;" title="Открыть подробнее">${sym}</a>
+            <span class="badge ms-1 ${mkt === 'MOEX' ? 'bg-primary-subtle text-primary-emphasis' : 'bg-secondary-subtle text-secondary-emphasis'}" style="font-size:.65rem;">${mkt}</span>
+          </div>
           <div class="d-flex align-items-center">
             <span class="price-info me-3" id="price-${sym}">Загрузка...</span>
             <button type="button" class="btn-close" style="font-size: 0.65em;" onclick="removeTicker('${sym}')" title="Убрать график"></button>
@@ -402,7 +413,8 @@ function _fetchChartData(sym, tf, chart, candleSeries, volumeSeries) {
   const cs = candleSeries || (series && series.candle);
   const vs = volumeSeries   || (series && series.volume);
 
-  fetch(`${FASTAPI_URL}/chart-data/${sym}?tf=${tf}`)
+  const mkt = TICKER_MARKETS[sym] || 'US';
+  fetch(`${FASTAPI_URL}/chart-data/${sym}?tf=${tf}&market=${mkt}`)
     .then(r => r.json())
     .then(data => {
       const loadEl = document.getElementById('load-' + sym);
@@ -420,8 +432,11 @@ function _fetchChartData(sym, tf, chart, candleSeries, volumeSeries) {
         const change = ((last.close - prev.close) / prev.close * 100).toFixed(2);
         const sign = change >= 0 ? '+' : '';
         const color = last.close >= prev.close ? '#22c55e' : '#ef4444';
+        const priceText = data.currency === 'RUB'
+          ? `${last.close.toFixed(2)} ₽`
+          : `$${last.close.toFixed(2)}`;
         const priceEl = document.getElementById('price-' + sym);
-        if (priceEl) priceEl.innerHTML = `<span style="color:${color}">$${last.close.toFixed(2)} (${sign}${change}%)</span>`;
+        if (priceEl) priceEl.innerHTML = `<span style="color:${color}">${priceText} (${sign}${change}%)</span>`;
         chart.timeScale().fitContent();
       }
     })

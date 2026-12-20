@@ -218,3 +218,90 @@ class AddBulkTickersViewTest(TestCase):
         data = json.loads(response.content)
         self.assertEqual(len(data['added']), 0)
         self.assertEqual(len(data['skipped_invalid']), 2)
+
+
+class MoexMarketSupportTest(TestCase):
+    """Тесты поддержки рынка MOEX, пресета Топ-20 и совместного хранения MOEX+US."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='moexuser', password='pass12345'
+        )
+        self.client = Client()
+        self.client.login(username='moexuser', password='pass12345')
+
+    def test_same_symbol_allowed_on_different_markets(self):
+        """Тикер 'T' может существовать одновременно на MOEX и US."""
+        t_moex = Ticker.objects.create(user=self.user, symbol='T', market='MOEX')
+        t_us = Ticker.objects.create(user=self.user, symbol='T', market='US')
+        self.assertNotEqual(t_moex.pk, t_us.pk)
+        self.assertEqual(Ticker.objects.filter(user=self.user, symbol='T').count(), 2)
+
+    @patch('apps.tickers.views._validate_ticker_on_moex', return_value=True)
+    def test_post_moex_ticker_uses_moex_validator(self, mock_moex):
+        """POST с market='MOEX' вызывает _validate_ticker_on_moex."""
+        resp = self.client.post(
+            reverse('ticker_list'),
+            data={'symbol': 'sber', 'market': 'MOEX'},
+        )
+        self.assertEqual(resp.status_code, 200)
+        mock_moex.assert_called_once_with('SBER')
+        self.assertTrue(
+            Ticker.objects.filter(user=self.user, symbol='SBER', market='MOEX').exists()
+        )
+
+    @patch('apps.tickers.views._validate_ticker_on_moex', return_value=True)
+    def test_bulk_add_moex(self, mock_moex):
+        """Массовое добавление MOEX тикеров сохраняет market='MOEX'."""
+        resp = self.client.post(
+            reverse('add_bulk_tickers'),
+            data={'tickers_raw': 'SBER, GAZP; LKOH', 'market': 'MOEX'},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertEqual(data['market'], 'MOEX')
+        self.assertEqual(len(data['added']), 3)
+        self.assertEqual(
+            Ticker.objects.filter(user=self.user, market='MOEX').count(), 3
+        )
+
+    def test_add_moex_top20_idempotent_and_respects_limit(self):
+        """Пресет Топ-20 MOEX добавляет 20 бумаг, идемпотентен и учитывает лимит 50."""
+        url = reverse('add_moex_top20')
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+        resp1 = self.client.post(url)
+        self.assertEqual(resp1.status_code, 200)
+        data1 = json.loads(resp1.content)
+        self.assertEqual(len(data1['added']), 20)
+        self.assertEqual(len(data1['skipped_exists']), 0)
+
+        resp2 = self.client.post(url)
+        data2 = json.loads(resp2.content)
+        self.assertEqual(len(data2['added']), 0)
+        self.assertEqual(len(data2['skipped_exists']), 20)
+
+        # Проверим лимит 50: заполним ещё 25 US тикеров и очистим MOEX
+        Ticker.objects.filter(user=self.user).delete()
+        for i in range(45):
+            Ticker.objects.create(user=self.user, symbol=f'U{i}', market='US')
+        resp3 = self.client.post(url)
+        data3 = json.loads(resp3.content)
+        self.assertEqual(len(data3['added']), 5)
+        self.assertEqual(len(data3['skipped_limit']), 15)
+
+    @patch('apps.tickers.views.httpx.get')
+    def test_stocks_search_forwards_market_moex(self, mock_get):
+        """Поиск акций передаёт market=MOEX в FastAPI."""
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {
+            'symbol': 'SBER',
+            'market': 'MOEX',
+            'name': 'Сбербанк',
+            'currency': 'RUB',
+            'price': 270.0,
+        }
+        resp = self.client.get(reverse('stocks_search'), {'q': 'SBER', 'market': 'MOEX'})
+        self.assertEqual(resp.status_code, 200)
+        _, kwargs = mock_get.call_args
+        self.assertEqual(kwargs.get('params'), {'market': 'MOEX'})

@@ -20,7 +20,10 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import pandas as pd
 import pandas_ta as ta
-import yfinance as yf
+
+from data.providers import get_market_data_service, normalize_market, parse_ticker
+
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -125,6 +128,36 @@ def _compute_indicator_series(
     """
     from indicators.factory import IndicatorFactory
 
+    ind_key = (indicator_name or "").strip().lower()
+    p = params or {}
+
+    # Базовые ценовые/объёмные серии и популярные индикаторы для реальных стратегий
+    if ind_key == "close":
+        col = "Close" if "Close" in df.columns else "close"
+        return df[col].astype(float)
+    if ind_key == "volume":
+        col = "Volume" if "Volume" in df.columns else "volume"
+        return df[col].astype(float)
+    if ind_key == "vol_sma":
+        col = "Volume" if "Volume" in df.columns else "volume"
+        w = max(1, int(p.get("window", 20)))
+        return df[col].astype(float).rolling(window=w).mean()
+    if ind_key in ("bb_lower", "bb_upper", "bb_mid"):
+        col = "Close" if "Close" in df.columns else "close"
+        w = max(2, int(p.get("window", 20)))
+        std_mult = float(p.get("std", 2.0))
+        close_s = df[col].astype(float)
+        mid = close_s.rolling(window=w).mean()
+        if ind_key == "bb_mid":
+            return mid
+        std = close_s.rolling(window=w).std(ddof=0)
+        return (mid - std_mult * std) if ind_key == "bb_lower" else (mid + std_mult * std)
+    if ind_key == "roc":
+        col = "Close" if "Close" in df.columns else "close"
+        w = max(1, int(p.get("window", 10)))
+        close_s = df[col].astype(float)
+        return (close_s / close_s.shift(w) - 1.0) * 100.0
+
     try:
         # Создаем экземпляр индикатора через фабрику
         indicator = IndicatorFactory.create(indicator_name, config=params)
@@ -187,21 +220,27 @@ def _check_condition(
     if last1 is None:
         return False
 
-    # Кросс-индикаторное сравнение
+    # Сравнение двух индикаторов / серий (>, <, cross_up, cross_down)
     compare_to = (cond.get("compare_to_indicator") or "").strip()
-    if compare_to and operator in ("cross_up", "cross_down"):
+    if compare_to and operator in ("cross_up", "cross_down", ">", "<"):
         compare_params = cond.get("compare_to_params") or {}
         key2 = _indicator_cache_key(compare_to, compare_params)
         if key2 not in series_cache:
             series_cache[key2] = _compute_indicator_series(compare_to, df, compare_params)
         series2 = series_cache[key2]
         prev2, last2 = _series_tail_two(series2)
-        if last2 is None or prev1 is None or prev2 is None:
+        if last2 is None:
+            return False
+        if operator == ">":
+            return last1 > last2
+        if operator == "<":
+            return last1 < last2
+        if prev1 is None or prev2 is None:
             return False
         if operator == "cross_up":
-            return prev1 < prev2 and last1 > last2
+            return prev1 <= prev2 and last1 > last2
         if operator == "cross_down":
-            return prev1 > prev2 and last1 < last2
+            return prev1 >= prev2 and last1 < last2
         return False
 
     # Стандартное сравнение с числом
@@ -329,45 +368,35 @@ def _evaluate_strategy(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# ЗАГРУЗКА ДАННЫХ
+# ЗАГРУЗКА ДАННЫХ (единый провайдер + общий Redis-кэш)
 # ─────────────────────────────────────────────────────────────────────────────
-def _fetch_ohlc_sync(ticker: str) -> pd.DataFrame:
+def _fetch_ohlc_sync(ticker: str, market: str = "US") -> pd.DataFrame:
     """
-    Синхронная загрузка OHLCV-данных через yfinance.
+    Синхронная загрузка OHLCV-данных через MarketDataService (MOEX / US) с кэшем Redis.
 
     Загружает 2 года дневных свечей (≈504 бара) — достаточно для
-    расчёта любого индикатора с периодом до 200 и не перегружает Yahoo.
+    расчёта любого индикатора с периодом до 200.
 
     Args:
         ticker (str): биржевой тикер.
+        market (str): код биржи ('MOEX' или 'US').
 
     Returns:
         pd.DataFrame: OHLCV данные или пустой DataFrame при ошибке.
     """
     try:
-        df = yf.download(
+        df = get_market_data_service().get_ohlcv(
             ticker,
+            market=normalize_market(market, "US"),
             period=HISTORY_PERIOD,
-            interval="1d",
-            progress=False,
-            threads=False,
-            auto_adjust=False,
-            timeout=10,
+            tf="1d",
         )
-
         if df is None or df.empty:
             return pd.DataFrame()
-
-        # Обработка MultiIndex (частая проблема новых версий yfinance)
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-
         required_cols = {"Open", "High", "Low", "Close", "Volume"}
         if not required_cols.issubset(df.columns):
             return pd.DataFrame()
-
         return df.dropna(how="all")
-
     except Exception:
         return pd.DataFrame()
 
@@ -378,21 +407,14 @@ def _fetch_ohlc_sync(ticker: str) -> pd.DataFrame:
 async def analyze_tickers_async(
     tickers: List[str],
     strategy_config: Dict[str, Any],
+    default_market: str = "US",
+    ticker_markets: Optional[Dict[str, str]] = None,
 ) -> Tuple[List[str], List[Dict[str, Any]]]:
     """
     Асинхронно анализирует список тикеров по условиям стратегии.
 
-    Загрузка данных для каждого тикера выполняется в пуле потоков,
-    чтобы не блокировать event loop.
-
-    Args:
-        tickers (list[str]): список тикеров для анализа.
-        strategy_config (dict): конфиг стратегии из Django (результат to_fastapi_config()).
-
-    Returns:
-        Tuple[matched, results]:
-            - matched (list[str]): тикеры, прошедшие стратегию
-            - results (list[dict]): подробные результаты по каждому тикеру
+    Загрузка данных выполняется конкурентно в пуле потоков с семафором,
+    через общий Redis-кэш (MarketDataService).
     """
     required_conds, optional_groups = _parse_strategy_config(strategy_config)
 
@@ -405,23 +427,36 @@ async def analyze_tickers_async(
     if len(optional_groups) > MAX_OR_GROUPS:
         return [], [{"error": f"Too many OR-groups (max {MAX_OR_GROUPS})"}]
 
-    results: List[Dict[str, Any]] = []
-    matched: List[str] = []
+    if not tickers:
+        return [], []
 
-    loop = asyncio.get_event_loop()
-    executor = ThreadPoolExecutor(max_workers=5)
+    loop = asyncio.get_running_loop()
+    sem = asyncio.Semaphore(5)
+    market_map = {k.upper(): normalize_market(v, default_market) for k, v in (ticker_markets or {}).items()}
 
-    for ticker in tickers:
-        df = await loop.run_in_executor(executor, _fetch_ohlc_sync, ticker)
+    def _resolve(raw_ticker: str) -> Tuple[str, str]:
+        if ":" in raw_ticker:
+            return parse_ticker(raw_ticker, default_market)
+        sym = raw_ticker.strip().upper()
+        mkt = market_map.get(sym, normalize_market(default_market, "US"))
+        return mkt, sym
 
-        if df.empty or len(df) < 2:
-            results.append({
-                "ticker": ticker,
+    async def _process_one(executor: ThreadPoolExecutor, raw_ticker: str) -> Dict[str, Any]:
+        mkt, sym = _resolve(raw_ticker)
+        async with sem:
+            if mkt == "US":
+                df = await loop.run_in_executor(executor, _fetch_ohlc_sync, sym)
+            else:
+                df = await loop.run_in_executor(executor, _fetch_ohlc_sync, sym, mkt)
+
+        if df is None or df.empty or len(df) < 2:
+            return {
+                "ticker": sym,
+                "market": mkt,
                 "matched": False,
                 "indicators": {},
                 "error": "No data",
-            })
-            continue
+            }
 
         try:
             ok, conditions_detail, err = _evaluate_strategy(required_conds, optional_groups, df)
@@ -429,15 +464,17 @@ async def analyze_tickers_async(
             ok, conditions_detail, err = False, [], str(e)
 
         entry: Dict[str, Any] = {
-            "ticker": ticker,
+            "ticker": sym,
+            "market": mkt,
             "matched": ok,
-            "conditions": conditions_detail,  # детальные результаты по каждому условию
+            "conditions": conditions_detail,
         }
         if err:
             entry["error"] = err
+        return entry
 
-        results.append(entry)
-        if ok:
-            matched.append(ticker)
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        results = list(await asyncio.gather(*(_process_one(executor, t) for t in tickers)))
 
+    matched = [r["ticker"] for r in results if r.get("matched")]
     return matched, results

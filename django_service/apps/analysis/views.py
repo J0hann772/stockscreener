@@ -13,10 +13,52 @@ from django.views.decorators.http import require_POST
 
 from apps.strategies.models import Strategy
 from apps.tickers.models import Ticker
-from django.views.decorators.clickjacking import xframe_options_exempt
-from .models import AnalysisRun
+
+from .models import AnalysisRun, TelegramAlertRequest
 
 logger = logging.getLogger('apps.analysis')
+
+BACKTEST_PRESETS = [
+    {
+        'id': 'preset_rsi_bounce',
+        'name': 'RSI < 35 (отскок от перепроданности)',
+        'config': {
+            'required_conditions': [
+                {'name': 'RSI < 35', 'indicator': 'rsi', 'params': {'length': 14}, 'operator': '<', 'value': 35}
+            ],
+            'optional_groups': [],
+        },
+    },
+    {
+        'id': 'preset_ema_cross',
+        'name': 'EMA 20 × EMA 50 (золотой крест)',
+        'config': {
+            'required_conditions': [
+                {
+                    'name': 'EMA 20 cross_up EMA 50',
+                    'indicator': 'ema',
+                    'params': {'length': 20},
+                    'operator': 'cross_up',
+                    'value': None,
+                    'compare_to_indicator': 'ema',
+                    'compare_to_params': {'length': 50},
+                }
+            ],
+            'optional_groups': [],
+        },
+    },
+    {
+        'id': 'preset_rsi_trend',
+        'name': 'RSI < 45 + EMA 20 > EMA 50 (по тренду)',
+        'config': {
+            'required_conditions': [
+                {'name': 'RSI < 45', 'indicator': 'rsi', 'params': {'length': 14}, 'operator': '<', 'value': 45},
+            ],
+            'optional_groups': [],
+        },
+    },
+]
+BACKTEST_PRESETS_MAP = {p['id']: p for p in BACKTEST_PRESETS}
 
 
 @login_required
@@ -27,17 +69,22 @@ def charts_view(request):
     и подгрузкой данных (через Lightweight Charts).
     Принимает GET-параметр ?tickers=AAPL,NVDA для предзаполнения тикеров из истории.
     """
-    profile_tickers = list(request.user.tickers.values_list('symbol', flat=True))
+    import json
+
+    profile_rows = list(request.user.tickers.values_list('symbol', 'market'))
+    profile_tickers = [sym for sym, _ in profile_rows]
+    profile_ticker_markets = {sym: mkt for sym, mkt in profile_rows}
+
     analyses = AnalysisRun.objects.filter(
         user=request.user, tickers_matched__gt=0
     ).order_by('-created_at')[:15]
 
-    # Предзаполненные тикеры из query-параметра (из истории анализа)
     preload_tickers_param = request.GET.get('tickers', '')
     preload_tickers = [t.strip().upper() for t in preload_tickers_param.split(',') if t.strip()]
 
     return render(request, 'analysis/charts.html', {
         'profile_tickers': profile_tickers,
+        'profile_ticker_markets_json': json.dumps(profile_ticker_markets),
         'analyses': analyses,
         'preload_tickers': preload_tickers,
     })
@@ -93,12 +140,28 @@ def api_run_analysis(request):
 
     strategy = get_object_or_404(Strategy, pk=strategy_id, user=request.user)
 
-    # Получаем тикеры пользователя
-    tickers = list(
-        Ticker.objects.filter(user=request.user).values_list('symbol', flat=True)
+    # Получаем тикеры пользователя вместе с биржами
+    user_tickers = list(
+        Ticker.objects.filter(user=request.user).values_list('symbol', 'market')
     )
-    if not tickers:
+    if not user_tickers:
         return JsonResponse({'success': False, 'error': 'У вас нет тикеров для анализа'}, status=400)
+
+    seen_syms = set()
+    dup_syms = set()
+    for sym, _ in user_tickers:
+        if sym in seen_syms:
+            dup_syms.add(sym)
+        seen_syms.add(sym)
+
+    tickers = []
+    ticker_markets = {}
+    for sym, mkt in user_tickers:
+        if sym in dup_syms:
+            tickers.append(f'{mkt}:{sym}')
+        else:
+            tickers.append(sym)
+            ticker_markets[sym] = mkt
 
     # Формируем конфиг стратегии
     strategy_config = strategy.to_fastapi_config()
@@ -110,7 +173,11 @@ def api_run_analysis(request):
     try:
         response = httpx.post(
             f'{fastapi_url}/analyze/',
-            json={'tickers': tickers, 'strategy_config': strategy_config},
+            json={
+                'tickers': tickers,
+                'strategy_config': strategy_config,
+                'ticker_markets': ticker_markets,
+            },
             headers={'X-Internal-Key': internal_key},
             timeout=10.0,
         )
@@ -246,6 +313,9 @@ def api_analyze_single(request):
         return JsonResponse({'success': False, 'error': 'Некорректный запрос'}, status=400)
 
     ticker = body.get('ticker', '').strip().upper()
+    market = (body.get('market') or 'US').strip().upper()
+    if market not in ('MOEX', 'US'):
+        market = 'US'
     strategy_id = body.get('strategy_id')
 
     if not ticker or not strategy_id:
@@ -260,7 +330,7 @@ def api_analyze_single(request):
     try:
         resp = httpx.post(
             f'{fastapi_url}/analyze-one/',
-            json={'ticker': ticker, 'strategy_config': strategy_config},
+            json={'ticker': ticker, 'market': market, 'strategy_config': strategy_config},
             headers={'X-Internal-Key': internal_key},
             timeout=30.0,
         )
@@ -274,4 +344,275 @@ def api_analyze_single(request):
         'strategy_name': strategy.name,
         'matched': data.get('matched', []),
         'details': data.get('details', []),
+    })
+
+
+@login_required
+def backtest_view(request):
+    """Страница честного бэктестера стратегий (Analytics Cockpit)."""
+    strategies = Strategy.objects.filter(user=request.user, is_active=True)
+    user_tickers = list(Ticker.objects.filter(user=request.user).values_list('symbol', 'market'))
+    default_ticker = request.GET.get('ticker', '').strip().upper() or (user_tickers[0][0] if user_tickers else 'SBER')
+    default_market = request.GET.get('market', '').strip().upper()
+    if default_market not in ('MOEX', 'US'):
+        default_market = user_tickers[0][1] if user_tickers else 'MOEX'
+
+    default_strategy = request.GET.get('strategy', '').strip()
+
+    return render(request, 'analysis/backtest.html', {
+        'strategies': strategies,
+        'presets': BACKTEST_PRESETS,
+        'user_tickers': user_tickers,
+        'default_ticker': default_ticker,
+        'default_market': default_market,
+        'default_strategy': default_strategy,
+    })
+
+
+@login_required
+@require_POST
+def api_run_backtest(request):
+    """AJAX-endpoint запуска честного исторического бэктеста через FastAPI."""
+    import json
+
+    try:
+        body = json.loads(request.body)
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Некорректный JSON'}, status=400)
+
+    ticker = (body.get('ticker') or '').strip().upper()
+    market = (body.get('market') or 'MOEX').strip().upper()
+    if market not in ('MOEX', 'US'):
+        market = 'MOEX'
+    period = body.get('period') or '3y'
+    if period not in ('1y', '2y', '3y', '5y'):
+        period = '3y'
+    tf = (body.get('tf') or '1d').strip().lower()
+    if tf not in ('1h', '4h', '1d', '1w'):
+        tf = '1d'
+    if tf == '1h' and period != '1y':
+        period = '1y'
+    elif tf == '4h' and period in ('3y', '5y'):
+        period = '2y'
+
+    if not ticker:
+        return JsonResponse({'success': False, 'error': 'Укажите тикер'}, status=400)
+
+    strategy_ref = str(body.get('strategy_id') or '')
+    if strategy_ref in BACKTEST_PRESETS_MAP:
+        preset = BACKTEST_PRESETS_MAP[strategy_ref]
+        strategy_name = preset['name']
+        strategy_config = preset['config']
+    elif strategy_ref.isdigit():
+        strategy = get_object_or_404(Strategy, pk=int(strategy_ref), user=request.user)
+        strategy_name = strategy.name
+        strategy_config = strategy.to_fastapi_config()
+    else:
+        return JsonResponse({'success': False, 'error': 'Выберите стратегию или пресет'}, status=400)
+
+    try:
+        take_profit_pct = float(body.get('take_profit_pct', 10.0))
+        stop_loss_pct = float(body.get('stop_loss_pct', 5.0))
+        trailing_stop_pct = float(body.get('trailing_stop_pct', 0.0))
+        max_hold_bars = int(body.get('max_hold_bars', 20))
+        commission_pct = float(body.get('commission_pct', 0.05))
+        slippage_pct = float(body.get('slippage_pct', 0.05))
+        initial_capital = float(body.get('initial_capital', 100000.0))
+    except (TypeError, ValueError):
+        return JsonResponse({'success': False, 'error': 'Некорректные числовые параметры'}, status=400)
+
+    fastapi_url = getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001')
+    internal_key = getattr(settings, 'INTERNAL_API_KEY', '')
+
+    try:
+        resp = httpx.post(
+            f'{fastapi_url}/backtest/',
+            json={
+                'ticker': ticker,
+                'market': market,
+                'period': period,
+                'tf': tf,
+                'strategy_config': strategy_config,
+                'take_profit_pct': take_profit_pct,
+                'stop_loss_pct': stop_loss_pct,
+                'trailing_stop_pct': trailing_stop_pct,
+                'max_hold_bars': max_hold_bars,
+                'commission_pct': commission_pct,
+                'slippage_pct': slippage_pct,
+                'initial_capital': initial_capital,
+            },
+            headers={'X-Internal-Key': internal_key},
+            timeout=30.0,
+        )
+        if resp.status_code >= 400:
+            detail = 'Ошибка бэктеста'
+            try:
+                detail = resp.json().get('detail', detail)
+            except Exception:
+                pass
+            return JsonResponse({'success': False, 'error': detail}, status=resp.status_code if resp.status_code < 500 else 502)
+        data = resp.json()
+    except Exception as e:
+        logger.error("Ошибка бэктеста user=%s ticker=%s: %s", request.user.username, ticker, e)
+        return JsonResponse({'success': False, 'error': f'Сервис анализа недоступен: {e}'}, status=502)
+
+    data['success'] = True
+    data['strategy_name'] = strategy_name
+    return JsonResponse(data)
+
+
+@login_required
+@require_POST
+def api_run_batch_backtest(request):
+    """AJAX-endpoint пакетного бэктеста прошедших тикеров (равные доли капитала)."""
+    import json
+
+    try:
+        body = json.loads(request.body)
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Некорректный JSON'}, status=400)
+
+    raw_tickers = body.get('tickers') or []
+    tickers = []
+    seen = set()
+    for t in raw_tickers:
+        sym = str(t or '').strip().upper()
+        if sym and sym not in seen:
+            seen.add(sym)
+            tickers.append(sym)
+        if len(tickers) >= 30:
+            break
+
+    if not tickers:
+        return JsonResponse({'success': False, 'error': 'Нет тикеров для проверки'}, status=400)
+
+    period = body.get('period') or '3y'
+    if period not in ('1y', '2y', '3y', '5y'):
+        period = '3y'
+    tf = (body.get('tf') or '1d').strip().lower()
+    if tf not in ('1h', '4h', '1d', '1w'):
+        tf = '1d'
+    if tf == '1h' and period != '1y':
+        period = '1y'
+    elif tf == '4h' and period in ('3y', '5y'):
+        period = '2y'
+
+    # Определяем стратегию по ID, пресету или имени (для карточек «Истории»)
+    strategy_ref = str(body.get('strategy_id') or '').strip()
+    strategy_name_ref = str(body.get('strategy_name') or '').strip()
+    strategy_id_out = ''
+
+    if strategy_ref in BACKTEST_PRESETS_MAP:
+        preset = BACKTEST_PRESETS_MAP[strategy_ref]
+        strategy_name = preset['name']
+        strategy_config = preset['config']
+        strategy_id_out = strategy_ref
+    elif strategy_ref.isdigit():
+        strategy = get_object_or_404(Strategy, pk=int(strategy_ref), user=request.user)
+        strategy_name = strategy.name
+        strategy_config = strategy.to_fastapi_config()
+        strategy_id_out = str(strategy.id)
+    elif strategy_name_ref:
+        strategy = Strategy.objects.filter(user=request.user, name=strategy_name_ref).first()
+        if not strategy:
+            return JsonResponse(
+                {'success': False, 'error': f'Стратегия «{strategy_name_ref}» не найдена (возможно, она была удалена)'},
+                status=404,
+            )
+        strategy_name = strategy.name
+        strategy_config = strategy.to_fastapi_config()
+        strategy_id_out = str(strategy.id)
+    else:
+        return JsonResponse({'success': False, 'error': 'Не указана стратегия'}, status=400)
+
+    try:
+        take_profit_pct = float(body.get('take_profit_pct', 10.0))
+        stop_loss_pct = float(body.get('stop_loss_pct', 5.0))
+        trailing_stop_pct = float(body.get('trailing_stop_pct', 0.0))
+        max_hold_bars = int(body.get('max_hold_bars', 20))
+        commission_pct = float(body.get('commission_pct', 0.05))
+        slippage_pct = float(body.get('slippage_pct', 0.05))
+        initial_capital = float(body.get('initial_capital', 100000.0))
+    except (TypeError, ValueError):
+        return JsonResponse({'success': False, 'error': 'Некорректные числовые параметры'}, status=400)
+
+    # Карта рынков из сохранённых тикеров пользователя (с fallback на MOEX_TOP_20 / US)
+    from apps.tickers.views import MOEX_TOP_20
+    user_map = dict(
+        Ticker.objects.filter(user=request.user, symbol__in=tickers).values_list('symbol', 'market')
+    )
+    ticker_markets = {
+        sym: user_map.get(sym) or ('MOEX' if sym in MOEX_TOP_20 else 'US')
+        for sym in tickers
+    }
+
+    fastapi_url = getattr(settings, 'FASTAPI_URL', 'http://fastapi:8001')
+    internal_key = getattr(settings, 'INTERNAL_API_KEY', '')
+
+    try:
+        resp = httpx.post(
+            f'{fastapi_url}/backtest-batch/',
+            json={
+                'tickers': tickers,
+                'ticker_markets': ticker_markets,
+                'period': period,
+                'tf': tf,
+                'strategy_config': strategy_config,
+                'take_profit_pct': take_profit_pct,
+                'stop_loss_pct': stop_loss_pct,
+                'trailing_stop_pct': trailing_stop_pct,
+                'max_hold_bars': max_hold_bars,
+                'commission_pct': commission_pct,
+                'slippage_pct': slippage_pct,
+                'initial_capital': initial_capital,
+            },
+            headers={'X-Internal-Key': internal_key},
+            timeout=60.0,
+        )
+        if resp.status_code >= 400:
+            detail = 'Ошибка пакетного бэктеста'
+            try:
+                detail = resp.json().get('detail', detail)
+            except Exception:
+                pass
+            return JsonResponse({'success': False, 'error': detail}, status=resp.status_code if resp.status_code < 500 else 502)
+        data = resp.json()
+    except Exception as e:
+        logger.error("Ошибка пакетного бэктеста user=%s: %s", request.user.username, e)
+        return JsonResponse({'success': False, 'error': f'Сервис анализа недоступен: {e}'}, status=502)
+
+    data['success'] = True
+    data['strategy_name'] = strategy_name
+    data['strategy_id'] = strategy_id_out
+    return JsonResponse(data)
+
+
+@login_required
+@require_POST
+def api_tg_interest(request):
+    """Сохраняет заявку пользователя на Telegram-алерты (Fake Door тест спроса)."""
+    import json
+
+    try:
+        body = json.loads(request.body)
+    except Exception:
+        return JsonResponse({'success': False, 'error': 'Некорректный JSON'}, status=400)
+
+    handle = (body.get('telegram_handle') or '').strip()
+    if not handle or len(handle) < 3:
+        return JsonResponse({'success': False, 'error': 'Укажите ваш Telegram (@username)'}, status=400)
+    if not handle.startswith('@'):
+        handle = f'@{handle}'
+
+    obj = TelegramAlertRequest.objects.create(
+        user=request.user,
+        telegram_handle=handle[:64],
+        strategy_name=(body.get('strategy_name') or '')[:120],
+        ticker=(body.get('ticker') or '').strip().upper()[:15],
+        market=(body.get('market') or '').strip().upper()[:10],
+    )
+    logger.info("Fake Door TG alert interest saved: id=%d user=%s handle=%s", obj.id, request.user.username, handle)
+    return JsonResponse({
+        'success': True,
+        'message': f'Заявка для {handle} сохранена — сообщим, когда запустим Telegram-бота!',
     })

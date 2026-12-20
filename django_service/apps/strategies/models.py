@@ -42,6 +42,7 @@ class Strategy(models.Model):
             dict: словарь с required_conditions и optional_groups.
         """
         required = []
+        exit_conds = []
         groups = {}
 
         for cond in self.conditions.all():
@@ -54,7 +55,9 @@ class Strategy(models.Model):
                 'compare_to_indicator': cond.compare_to_indicator or None,
                 'compare_to_params': cond.compare_to_params or None,
             }
-            if cond.is_required:
+            if cond.side == 'exit':
+                exit_conds.append(entry)
+            elif cond.is_required:
                 required.append(entry)
             else:
                 gid = cond.group_id or 0
@@ -68,6 +71,7 @@ class Strategy(models.Model):
         return {
             'required_conditions': required,
             'optional_groups': optional_groups,
+            'exit_conditions': exit_conds,
         }
 
 
@@ -95,9 +99,18 @@ class StrategyCondition(models.Model):
         ('cross_down', 'Пересечение сверху вниз'),
     ]
 
+    SIDE_CHOICES = [
+        ('entry', 'Покупка'),
+        ('exit', 'Продажа'),
+    ]
+
     strategy = models.ForeignKey(
         Strategy, on_delete=models.CASCADE,
         related_name='conditions', verbose_name='Стратегия'
+    )
+    side = models.CharField(
+        max_length=10, choices=SIDE_CHOICES, default='entry',
+        verbose_name='Назначение (покупка/продажа)'
     )
     name = models.CharField(
         max_length=100, blank=True, verbose_name='Имя условия'

@@ -17,15 +17,16 @@ load_dotenv(os.path.join(BASE_DIR, '..', '.env'))
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-
-SECRET_KEY = os.getenv('SECRET_KEY')
-
-
+SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-fallback-key')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv("DEBUG", "True").lower() == 'true'
+DEBUG = os.getenv('DEBUG', 'True').strip().lower() == 'true'
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "django"]
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.getenv('ALLOWED_HOSTS', 'localhost,127.0.0.1,django').split(',')
+    if h.strip()
+]
 
 # JWT Keys configuration (RSA RS256)
 KEYS_DIR = BASE_DIR / 'keys'
@@ -65,9 +66,6 @@ LOGIN_URL = 'login'
 
 
 # Application definition
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-fallback-key')
-DEBUG = os.getenv('DEBUG', 'True') == 'True'
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'django']
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -84,6 +82,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -144,13 +143,22 @@ LOGIN_URL = '/auth/login/'
 LOGIN_REDIRECT_URL = '/'
 LOGOUT_REDIRECT_URL = '/'
 
-CSRF_TRUSTED_ORIGINS = [
-    'http://localhost:8000',
+_csrf_origins = [
+    o.strip()
+    for o in os.getenv(
+        'CSRF_TRUSTED_ORIGINS',
+        'http://localhost:8000,https://stockscreener.ru,https://www.stockscreener.ru',
+    ).split(',')
+    if o.strip()
+]
+CSRF_TRUSTED_ORIGINS = _csrf_origins + [
     'https://www.tradingview.com',
     'https://s3.tradingview.com',
     'https://www.tradingview-widget.com',
 ]
-CSRF_COOKIE_SECURE = False
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
 
 # Разрешаем TradingView встраивать iframes (для страницы графиков)
 X_FRAME_OPTIONS = 'SAMEORIGIN'  # стандартное значение, xframe_options_exempt снимает для конкретных view

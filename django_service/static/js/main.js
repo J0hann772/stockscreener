@@ -7,16 +7,18 @@ document.addEventListener("DOMContentLoaded", function () {
     const themeIcon = document.getElementById('themeIcon');
     const root = document.documentElement;
 
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'dark') {
-        root.setAttribute('data-bs-theme', 'dark');
-        if (themeIcon) {
-            themeIcon.classList.replace('bi-moon-stars', 'bi-sun');
-        }
-    } else {
+    const savedTheme = localStorage.getItem('ss_theme');
+    if (savedTheme === 'light') {
         root.setAttribute('data-bs-theme', 'light');
         if (themeIcon) {
-            themeIcon.classList.replace('bi-sun', 'bi-moon-stars');
+            themeIcon.classList.remove('bi-sun');
+            themeIcon.classList.add('bi-moon-stars');
+        }
+    } else {
+        root.setAttribute('data-bs-theme', 'dark');
+        if (themeIcon) {
+            themeIcon.classList.remove('bi-moon-stars');
+            themeIcon.classList.add('bi-sun');
         }
     }
 
@@ -25,18 +27,20 @@ document.addEventListener("DOMContentLoaded", function () {
             const currentTheme = root.getAttribute('data-bs-theme');
             if (currentTheme === 'light') {
                 root.setAttribute('data-bs-theme', 'dark');
-                localStorage.setItem('theme', 'dark');
+                localStorage.setItem('ss_theme', 'dark');
 
                 if (themeIcon) {
-                    themeIcon.classList.replace('bi-moon-stars', 'bi-sun');
+                    themeIcon.classList.remove('bi-moon-stars');
+                    themeIcon.classList.add('bi-sun');
                 }
 
             } else {
                 root.setAttribute('data-bs-theme', 'light');
-                localStorage.setItem('theme', 'light');
+                localStorage.setItem('ss_theme', 'light');
 
                 if (themeIcon) {
-                    themeIcon.classList.replace('bi-sun', 'bi-moon-stars');
+                    themeIcon.classList.remove('bi-sun');
+                    themeIcon.classList.add('bi-moon-stars');
                 }
             }
         });

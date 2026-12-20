@@ -1,29 +1,772 @@
 {% extends "base.html" %}
-{% block title %}Главная | MarketView{% endblock %}
+{% load static %}
+{% block title %}StockScreener{% endblock %}
 {% block content %}
-<div class="row align-items-center mb-5">
-    <div class="col-lg-6">
-        <h1 class="display-5 fw-bold line-height-sm mb-3">Анализируйте рынок <br>с помощью технических индикаторов <span class="text-danger">автоматически</span></h1>
-        <p class="lead text-muted">Создавайте стратегии, добавляйте акции и находите точки входа за секунды.</p>
+
+<!-- ── HERO (centered, glowing trading terminal) ─────────────────────────── -->
+<section class="fx-hero">
+    <h1 class="fx-hero-title">
+        Уверенная торговля<br>начинается с проверки
+    </h1>
+    <p class="fx-hero-subtitle">
+        Тестируйте идеи на данных Мосбиржи и США и находите сильные акции без кода.
+    </p>
+    <div class="d-flex justify-content-center flex-wrap gap-2">
         {% if not user.is_authenticated %}
-        <a href="{% url 'register' %}" class="btn btn-primary-custom btn-lg mt-3">Создать аккаунт</a>
+        <a href="{% url 'register' %}" class="btn-pill-white">Начать бесплатно</a>
+        <a href="{% url 'login' %}" class="btn-pill-ghost">Войти в аккаунт</a>
         {% else %}
-        <a href="{% url 'howto' %}" class="btn btn-primary-custom btn-lg mt-3">Как начать</a>
+        <a href="{% url 'ticker_list' %}" class="btn-pill-white">Открыть тикеры</a>
+        <a href="{% url 'analysis_charts' %}" class="btn-pill-ghost">Смотреть графики</a>
         {% endif %}
     </div>
-    <div class="col-lg-6">
-        <div class="card-dashboard p-4 shadow-sm border-0" style="background: linear-gradient(145deg, var(--bs-tertiary-bg), var(--bs-body-bg)); border-radius: 24px;">
-            <div class="row text-center align-items-center py-4">
-                <div class="col-12 mb-4 pb-3 border-bottom border-secondary-subtle">
-                    <div class="stat-title mb-2 fs-6 opacity-75">Доступная биржа</div>
-                    <div class="stat-value display-6 fw-bold">NASDAQ</div>
+
+    <!-- Glowing terminal window -->
+    <div class="fx-terminal-stage">
+        <div class="fx-terminal-window" aria-label="Интерфейс терминала StockScreener">
+            <div class="fx-term-topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="fx-term-chip ticker-symbol text-white">SBER</span>
+                    <span class="fx-term-chip">1D</span>
+                    <span class="d-none d-sm-inline-flex fx-term-chip"><i class="bi bi-sliders2"></i>Индикаторы</span>
+                    <span class="d-none d-sm-inline-flex fx-term-chip"><i class="bi bi-funnel"></i>Стратегии</span>
                 </div>
-                <div class="col-12 pt-2">
-                    <div class="stat-title mb-2 fs-6 opacity-75">Технических индикаторов</div>
-                    <div class="stat-value display-6 fw-bold">Более 10</div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge badge-market-moex" style="font-size:0.65rem;">MOEX</span>
+                    <span class="d-none d-md-inline num" style="color:#64748b;">1D · Свечи</span>
+                </div>
+            </div>
+
+            <div class="fx-term-body">
+                <div class="fx-term-rail" aria-hidden="true">
+                    <i class="bi bi-cursor"></i>
+                    <i class="bi bi-slash-lg"></i>
+                    <i class="bi bi-distribute-horizontal"></i>
+                    <i class="bi bi-bounding-box"></i>
+                    <i class="bi bi-type"></i>
+                    <i class="bi bi-rulers"></i>
+                    <i class="bi bi-zoom-in"></i>
+                </div>
+
+                <div class="fx-term-chart-wrap">
+                    <div class="fx-term-ohlc">
+                        <span class="text-light fw-semibold">SBER · Сбербанк · 1D · MOEX</span>
+                        <span>O <span class="positive">267.90</span></span>
+                        <span>H <span class="positive">271.10</span></span>
+                        <span>L <span class="positive">267.20</span></span>
+                        <span>C <span class="positive">270.30</span></span>
+                        <span class="positive">+2.40 (+0.90%)</span>
+                    </div>
+
+                    <svg viewBox="0 0 880 310" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Свечной график SBER">
+                        <!-- Сетка -->
+                        <g stroke="rgba(148,163,184,0.08)" stroke-width="1">
+                            <line x1="0" y1="36" x2="812" y2="36"/>
+                            <line x1="0" y1="90" x2="812" y2="90"/>
+                            <line x1="0" y1="144" x2="812" y2="144"/>
+                            <line x1="0" y1="198" x2="812" y2="198"/>
+                            <line x1="0" y1="252" x2="812" y2="252"/>
+                            <line x1="120" y1="0" x2="120" y2="278"/>
+                            <line x1="280" y1="0" x2="280" y2="278"/>
+                            <line x1="440" y1="0" x2="440" y2="278"/>
+                            <line x1="600" y1="0" x2="600" y2="278"/>
+                            <line x1="760" y1="0" x2="760" y2="278"/>
+                        </g>
+
+                        <!-- Объёмы (снизу) -->
+                        <g opacity="0.34">
+                            <rect x="18" y="232" width="16" height="46" rx="1" fill="#ef4444"/>
+                            <rect x="48" y="218" width="16" height="60" rx="1" fill="#22c55e"/>
+                            <rect x="78" y="246" width="16" height="32" rx="1" fill="#22c55e"/>
+                            <rect x="108" y="252" width="16" height="26" rx="1" fill="#ef4444"/>
+                            <rect x="138" y="240" width="16" height="38" rx="1" fill="#22c55e"/>
+                            <rect x="168" y="228" width="16" height="50" rx="1" fill="#22c55e"/>
+                            <rect x="198" y="248" width="16" height="30" rx="1" fill="#ef4444"/>
+                            <rect x="228" y="256" width="16" height="22" rx="1" fill="#ef4444"/>
+                            <rect x="258" y="244" width="16" height="34" rx="1" fill="#ef4444"/>
+                            <rect x="288" y="250" width="16" height="28" rx="1" fill="#22c55e"/>
+                            <rect x="318" y="254" width="16" height="24" rx="1" fill="#ef4444"/>
+                            <rect x="348" y="260" width="16" height="18" rx="1" fill="#ef4444"/>
+                            <rect x="378" y="248" width="16" height="30" rx="1" fill="#22c55e"/>
+                            <rect x="408" y="258" width="16" height="20" rx="1" fill="#ef4444"/>
+                            <rect x="438" y="252" width="16" height="26" rx="1" fill="#22c55e"/>
+                            <rect x="468" y="238" width="16" height="40" rx="1" fill="#22c55e"/>
+                            <rect x="498" y="206" width="16" height="72" rx="1" fill="#22c55e"/>
+                            <rect x="528" y="192" width="16" height="86" rx="1" fill="#22c55e"/>
+                            <rect x="558" y="220" width="16" height="58" rx="1" fill="#22c55e"/>
+                            <rect x="588" y="236" width="16" height="42" rx="1" fill="#ef4444"/>
+                            <rect x="618" y="244" width="16" height="34" rx="1" fill="#22c55e"/>
+                            <rect x="648" y="228" width="16" height="50" rx="1" fill="#22c55e"/>
+                            <rect x="678" y="240" width="16" height="38" rx="1" fill="#22c55e"/>
+                            <rect x="708" y="252" width="16" height="26" rx="1" fill="#ef4444"/>
+                            <rect x="738" y="218" width="16" height="60" rx="1" fill="#22c55e"/>
+                            <rect x="768" y="224" width="16" height="54" rx="1" fill="#22c55e"/>
+                        </g>
+
+                        <!-- 26 реалистичных свечей -->
+                        <g stroke-width="1.5">
+                            <!-- 1-6: стартовая консолидация и отскок -->
+                            <line x1="26" y1="196" x2="26" y2="236" stroke="#ef4444"/><rect x="19" y="204" width="14" height="22" rx="1" fill="#ef4444"/>
+                            <line x1="56" y1="176" x2="56" y2="220" stroke="#22c55e"/><rect x="49" y="186" width="14" height="26" rx="1" fill="#22c55e"/>
+                            <line x1="86" y1="170" x2="86" y2="200" stroke="#22c55e"/><rect x="79" y="178" width="14" height="14" rx="1" fill="#22c55e"/>
+                            <line x1="116" y1="174" x2="116" y2="196" stroke="#ef4444"/><rect x="109" y="179" width="14" height="10" rx="1" fill="#ef4444"/>
+                            <line x1="146" y1="164" x2="146" y2="192" stroke="#22c55e"/><rect x="139" y="171" width="14" height="16" rx="1" fill="#22c55e"/>
+                            <line x1="176" y1="158" x2="176" y2="180" stroke="#22c55e"/><rect x="169" y="164" width="14" height="10" rx="1" fill="#22c55e"/>
+                            <!-- 7-14: коррекция к поддержке -->
+                            <line x1="206" y1="160" x2="206" y2="184" stroke="#ef4444"/><rect x="199" y="165" width="14" height="13" rx="1" fill="#ef4444"/>
+                            <line x1="236" y1="172" x2="236" y2="196" stroke="#ef4444"/><rect x="229" y="178" width="14" height="12" rx="1" fill="#ef4444"/>
+                            <line x1="266" y1="184" x2="266" y2="206" stroke="#ef4444"/><rect x="259" y="189" width="14" height="10" rx="1" fill="#ef4444"/>
+                            <line x1="296" y1="182" x2="296" y2="202" stroke="#22c55e"/><rect x="289" y="188" width="14" height="9" rx="1" fill="#22c55e"/>
+                            <line x1="326" y1="186" x2="326" y2="210" stroke="#ef4444"/><rect x="319" y="191" width="14" height="12" rx="1" fill="#ef4444"/>
+                            <line x1="356" y1="194" x2="356" y2="214" stroke="#ef4444"/><rect x="349" y="199" width="14" height="9" rx="1" fill="#ef4444"/>
+                            <line x1="386" y1="188" x2="386" y2="210" stroke="#22c55e"/><rect x="379" y="194" width="14" height="11" rx="1" fill="#22c55e"/>
+                            <line x1="416" y1="190" x2="416" y2="208" stroke="#ef4444"/><rect x="409" y="195" width="14" height="8" rx="1" fill="#ef4444"/>
+                            <!-- 15-26: импульсный тренд вверх -->
+                            <line x1="446" y1="176" x2="446" y2="202" stroke="#22c55e"/><rect x="439" y="182" width="14" height="14" rx="1" fill="#22c55e"/>
+                            <line x1="476" y1="158" x2="476" y2="188" stroke="#22c55e"/><rect x="469" y="164" width="14" height="18" rx="1" fill="#22c55e"/>
+                            <line x1="506" y1="128" x2="506" y2="170" stroke="#22c55e"/><rect x="499" y="136" width="14" height="28" rx="1" fill="#22c55e"/>
+                            <line x1="536" y1="98" x2="536" y2="142" stroke="#22c55e"/><rect x="529" y="106" width="14" height="30" rx="1" fill="#22c55e"/>
+                            <line x1="566" y1="78" x2="566" y2="114" stroke="#22c55e"/><rect x="559" y="88" width="14" height="20" rx="1" fill="#22c55e"/>
+                            <line x1="596" y1="84" x2="596" y2="108" stroke="#ef4444"/><rect x="589" y="90" width="14" height="11" rx="1" fill="#ef4444"/>
+                            <line x1="626" y1="74" x2="626" y2="104" stroke="#22c55e"/><rect x="619" y="82" width="14" height="16" rx="1" fill="#22c55e"/>
+                            <line x1="656" y1="54" x2="656" y2="88" stroke="#22c55e"/><rect x="649" y="62" width="14" height="20" rx="1" fill="#22c55e"/>
+                            <line x1="686" y1="46" x2="686" y2="70" stroke="#22c55e"/><rect x="679" y="52" width="14" height="12" rx="1" fill="#22c55e"/>
+                            <line x1="716" y1="48" x2="716" y2="68" stroke="#ef4444"/><rect x="709" y="53" width="14" height="8" rx="1" fill="#ef4444"/>
+                            <line x1="746" y1="30" x2="746" y2="62" stroke="#22c55e"/><rect x="739" y="38" width="14" height="18" rx="1" fill="#22c55e"/>
+                            <line x1="776" y1="24" x2="776" y2="48" stroke="#22c55e"/><rect x="769" y="31" width="14" height="11" rx="1" fill="#22c55e"/>
+                        </g>
+
+                        <!-- Горизонтальная линия текущей цены -->
+                        <line x1="0" y1="36" x2="812" y2="36" stroke="#22c55e" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"/>
+
+                        <!-- Плавная кривая EMA -->
+                        <path d="M26,208 C110,188 180,176 260,186 C340,196 390,198 446,184 C510,164 560,118 626,96 C690,74 735,62 776,50"
+                              fill="none" stroke="#1d6ff2" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+
+                        <!-- Правая шкала цен -->
+                        <line x1="812" y1="0" x2="812" y2="278" stroke="rgba(148,163,184,0.12)"/>
+                        <g font-family="JetBrains Mono, monospace" font-size="11" fill="#64748b">
+                            <text x="822" y="94">268.00</text>
+                            <text x="822" y="148">265.00</text>
+                            <text x="822" y="202">262.00</text>
+                            <text x="822" y="256">259.00</text>
+                        </g>
+                        <!-- Пилюля текущей цены -->
+                        <rect x="814" y="25" width="60" height="21" rx="4" fill="#22c55e"/>
+                        <text x="844" y="39" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#05070c">270.30</text>
+
+                        <!-- Нижняя шкала дат -->
+                        <g font-family="JetBrains Mono, monospace" font-size="10" fill="#64748b">
+                            <text x="110" y="298">Ноя 10</text>
+                            <text x="270" y="298">Ноя 20</text>
+                            <text x="430" y="298">Дек 01</text>
+                            <text x="590" y="298">Дек 10</text>
+                            <text x="740" y="298">Дек 19</text>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="fx-term-bottom">
+                <div class="d-flex gap-1">
+                    <span class="fx-tf-pill">5m</span>
+                    <span class="fx-tf-pill">30m</span>
+                    <span class="fx-tf-pill">1h</span>
+                    <span class="fx-tf-pill">4h</span>
+                    <span class="fx-tf-pill active">1D</span>
+                    <span class="fx-tf-pill">1W</span>
+                    <span class="fx-tf-pill">1M</span>
+                </div>
+                <div class="num d-none d-sm-block">MOEX · RUB · Онлайн-данные</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── ASSET MARQUEE (MOEX + US) ─────────────────────────────────────────── -->
+<section class="fx-marquee-section">
+    <p class="fx-marquee-caption">
+        Анализируйте ликвидные акции Мосбиржи и рынка США на реальных исторических данных
+    </p>
+    <div class="fx-marquee-wrap">
+        <div class="fx-marquee-track">
+            <!-- Набор 1 -->
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/sber.svg' %}" alt="SBER" width="26" height="26"><span class="fx-asset-sym">SBER</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/gazp.svg' %}" alt="GAZP" width="26" height="26"><span class="fx-asset-sym">GAZP</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/lkoh.svg' %}" alt="LKOH" width="26" height="26"><span class="fx-asset-sym">LKOH</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/ydex.svg' %}" alt="YDEX" width="26" height="26"><span class="fx-asset-sym">YDEX</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/t.svg' %}" alt="T" width="26" height="26"><span class="fx-asset-sym">T</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/rosn.svg' %}" alt="ROSN" width="26" height="26"><span class="fx-asset-sym">ROSN</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/nvtk.svg' %}" alt="NVTK" width="26" height="26"><span class="fx-asset-sym">NVTK</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/plzl.svg' %}" alt="PLZL" width="26" height="26"><span class="fx-asset-sym">PLZL</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/aapl.svg' %}" alt="AAPL" width="26" height="26"><span class="fx-asset-sym">AAPL</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/nvda.svg' %}" alt="NVDA" width="26" height="26"><span class="fx-asset-sym">NVDA</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/tsla.svg' %}" alt="TSLA" width="26" height="26"><span class="fx-asset-sym">TSLA</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/msft.svg' %}" alt="MSFT" width="26" height="26"><span class="fx-asset-sym">MSFT</span><span class="fx-asset-mkt">US</span></span>
+            <!-- Набор 2 (для бесшовной прокрутки) -->
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/sber.svg' %}" alt="SBER" width="26" height="26"><span class="fx-asset-sym">SBER</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/gazp.svg' %}" alt="GAZP" width="26" height="26"><span class="fx-asset-sym">GAZP</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/lkoh.svg' %}" alt="LKOH" width="26" height="26"><span class="fx-asset-sym">LKOH</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/ydex.svg' %}" alt="YDEX" width="26" height="26"><span class="fx-asset-sym">YDEX</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/t.svg' %}" alt="T" width="26" height="26"><span class="fx-asset-sym">T</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/rosn.svg' %}" alt="ROSN" width="26" height="26"><span class="fx-asset-sym">ROSN</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/nvtk.svg' %}" alt="NVTK" width="26" height="26"><span class="fx-asset-sym">NVTK</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/plzl.svg' %}" alt="PLZL" width="26" height="26"><span class="fx-asset-sym">PLZL</span><span class="fx-asset-mkt">MOEX</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/aapl.svg' %}" alt="AAPL" width="26" height="26"><span class="fx-asset-sym">AAPL</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/nvda.svg' %}" alt="NVDA" width="26" height="26"><span class="fx-asset-sym">NVDA</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/tsla.svg' %}" alt="TSLA" width="26" height="26"><span class="fx-asset-sym">TSLA</span><span class="fx-asset-mkt">US</span></span>
+            <span class="fx-asset-pill"><img class="fx-asset-logo" src="{% static 'img/logos/msft.svg' %}" alt="MSFT" width="26" height="26"><span class="fx-asset-sym">MSFT</span><span class="fx-asset-mkt">US</span></span>
+        </div>
+    </div>
+</section>
+
+<!-- ── SHOWCASE 1: Скрининг и стратегии (8 / 4) ──────────────────────────── -->
+<section class="fx-showcase-row">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-8">
+            <div class="fx-split-card h-100">
+                <span class="fx-pill-tag">Скрининг</span>
+                <h2 class="fx-card-heading">Ваша идея работает — или это просто случайность?</h2>
+                <p class="fx-card-copy">
+                    Соберите правила из индикаторов и прогоните сразу по всему списку акций за пару секунд.
+                </p>
+
+                <div class="fx-ui-preview">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-md-8">
+                            <div class="fx-preview-table-row" style="color:#64748b;font-size:0.7rem;text-transform:uppercase;letter-spacing:.05em;">
+                                <span>Тикер</span>
+                                <span>Сигнал</span>
+                                <span class="text-end">Статус</span>
+                            </div>
+                            <div class="fx-preview-table-row">
+                                <span class="ticker-symbol fw-bold">SBER</span>
+                                <span class="num" style="color:#94a3b8;">RSI 25.4 · Ниже 30</span>
+                                <span class="text-end"><span class="badge" style="background:rgba(34,197,94,.16);color:#22c55e;">Прошла</span></span>
+                            </div>
+                            <div class="fx-preview-table-row">
+                                <span class="ticker-symbol fw-bold">LKOH</span>
+                                <span class="num" style="color:#94a3b8;">EMA 20 выше EMA 50</span>
+                                <span class="text-end"><span class="badge" style="background:rgba(34,197,94,.16);color:#22c55e;">Прошла</span></span>
+                            </div>
+                            <div class="fx-preview-table-row">
+                                <span class="ticker-symbol fw-bold">GAZP</span>
+                                <span class="num" style="color:#94a3b8;">RSI 54.1 · Нейтрально</span>
+                                <span class="text-end"><span class="badge" style="background:rgba(239,68,68,.16);color:#ef4444;">Нет</span></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded-3 text-center" style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.07);">
+                                <div class="small" style="color:#64748b;">Совпадений</div>
+                                <div class="fw-bold num fs-3 text-white my-1">6 / 20</div>
+                                <div class="small positive">Топ-20 MOEX</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="fx-subfeature-title"><i class="bi bi-sliders2" style="color:var(--accent);"></i>Конструктор И / ИЛИ</div>
+                        <p class="fx-subfeature-desc">10 популярных индикаторов и пересечения без программирования.</p>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="fx-subfeature-title"><i class="bi bi-lightning-charge" style="color:var(--accent);"></i>Топ-20 MOEX в 1 клик</div>
+                        <p class="fx-subfeature-desc">Добавляйте ликвидные акции РФ или США без ручной рутины.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="fx-sidebar-pitch">
+                <span class="fx-pill-tag align-self-start">Стратегии</span>
+                <h3 class="fx-sidebar-heading">Проверьте рынок, прежде чем входить.</h3>
+                <p class="fx-sidebar-copy">
+                    Хватит листать десятки графиков вручную. Запустите проверку и сразу увидите только те бумаги, что подходят под ваши правила.
+                </p>
+                <div class="d-flex flex-column gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-blue w-100">Открыть стратегии</a>
+                    <a href="{% url 'analysis_charts' %}" class="btn-pill-dark w-100">Смотреть графики →</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-blue w-100">Начать бесплатно</a>
+                    <a href="{% url 'login' %}" class="btn-pill-dark w-100">У меня есть аккаунт →</a>
+                    {% endif %}
                 </div>
             </div>
         </div>
     </div>
-</div>
+</section>
+
+<!-- ── SHOWCASE 2: Графики и история (8 / 4) ─────────────────────────────── -->
+<section class="fx-showcase-row">
+    <div class="row g-4 align-items-stretch">
+        <div class="col-lg-8">
+            <div class="fx-split-card h-100">
+                <span class="fx-pill-tag">Графики и история</span>
+                <h2 class="fx-card-heading">Все сигналы и свечи — в одном окне</h2>
+                <p class="fx-card-copy">
+                    Переключайте таймфреймы, открывайте прошедшие фильтр акции сеткой и возвращайтесь к любому прошлому запуску.
+                </p>
+
+                <div class="fx-ui-preview">
+                    <div class="row g-3">
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="ticker-symbol fw-bold small">YDEX</span>
+                                    <span class="small positive num">+2.8%</span>
+                                </div>
+                                <svg viewBox="0 0 200 62" width="100%" height="58">
+                                    <path d="M2,50 L28,44 L54,48 L80,34 L106,38 L132,24 L158,20 L198,8" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="p-3 rounded-3" style="background:rgba(255,255,255,0.025);border:1px solid rgba(255,255,255,0.06);">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="ticker-symbol fw-bold small">AAPL</span>
+                                    <span class="small positive num">+1.4%</span>
+                                </div>
+                                <svg viewBox="0 0 200 62" width="100%" height="58">
+                                    <path d="M2,46 L28,40 L54,42 L80,30 L106,32 L132,26 L158,18 L198,12" fill="none" stroke="#1d6ff2" stroke-width="2" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <div class="fx-subfeature-title"><i class="bi bi-grid-1x2" style="color:var(--accent);"></i>7 таймфреймов</div>
+                        <p class="fx-subfeature-desc">От 5-минуток до месяца на интерактивных свечных графиках.</p>
+                    </div>
+                    <div class="col-sm-6">
+                        <div class="fx-subfeature-title"><i class="bi bi-clock-history" style="color:var(--accent);"></i>История каждого запуска</div>
+                        <p class="fx-subfeature-desc">Сравнивайте прошлые проверки и открывайте графики результатов.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="fx-sidebar-pitch">
+                <span class="fx-pill-tag align-self-start">Аналитика</span>
+                <h3 class="fx-sidebar-heading">Принимайте решения на фактах, а не эмоциях.</h3>
+                <p class="fx-sidebar-copy">
+                    Каждая проверка сохраняется с деталями по всем условиям, чтобы вы всегда видели, почему акция прошла отбор.
+                </p>
+                <div class="d-flex flex-column gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'analysis_run' %}" class="btn-pill-blue w-100">Перейти к анализу</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-blue w-100">Создать аккаунт</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ── ASSETS & TIMEFRAMES TABLE ─────────────────────────────────────────── -->
+<section class="fx-assets-section">
+    <div class="text-center mb-2">
+        <span class="fx-pill-tag">Реальные данные</span>
+        <h2 class="fw-bold mb-2" style="font-size:clamp(1.65rem,2.6vw,2.1rem);letter-spacing:-0.025em;">
+            Активы и временные рамки
+        </h2>
+        <p class="small mb-0" style="color:var(--text-muted);">
+            Топ-бумаги Мосбиржи и рынка США, доступные сразу после входа
+        </p>
+    </div>
+
+    <div class="fx-assets-table-wrap">
+        <table class="fx-assets-table">
+            <thead>
+                <tr>
+                    <th>Актив</th>
+                    <th>Рынок</th>
+                    <th>Валюта</th>
+                    <th>Доступ</th>
+                    <th>Таймфреймы</th>
+                    <th>Источник</th>
+                    <th>История</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">SBER</div>
+                        <div class="fx-asset-name">Сбербанк России</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2021</span><span style="color:var(--text-muted);">5+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:85%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">LKOH</div>
+                        <div class="fx-asset-name">ЛУКОЙЛ</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2021</span><span style="color:var(--text-muted);">5+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:85%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">YDEX</div>
+                        <div class="fx-asset-name">Яндекс</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2024</span><span style="color:var(--text-muted);">2+ г.</span></div>
+                            <div class="fx-history-bar"><span style="width:55%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">T</div>
+                        <div class="fx-asset-name">Т-Технологии</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2021</span><span style="color:var(--text-muted);">5+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:80%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">GAZP</div>
+                        <div class="fx-asset-name">Газпром</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2021</span><span style="color:var(--text-muted);">5+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:85%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">NVTK</div>
+                        <div class="fx-asset-name">Новатэк</div>
+                    </td>
+                    <td>MOEX</td>
+                    <td>RUB</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>MOEX ISS</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2021</span><span style="color:var(--text-muted);">5+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:80%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">AAPL</div>
+                        <div class="fx-asset-name">Apple Inc.</div>
+                    </td>
+                    <td>US</td>
+                    <td>USD</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>Yahoo</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2016</span><span style="color:var(--text-muted);">10+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:100%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+                <tr>
+                    <td>
+                        <div class="ticker-symbol fw-bold">NVDA</div>
+                        <div class="fx-asset-name">NVIDIA Corp.</div>
+                    </td>
+                    <td>US</td>
+                    <td>USD</td>
+                    <td><span class="fx-plan-pill">Бесплатно</span></td>
+                    <td><span class="fx-tf-bars"><span style="height:4px"></span><span style="height:7px"></span><span style="height:10px"></span></span>5m → 1M</td>
+                    <td><span class="fx-source-pill"><span class="fx-source-dot"></span>Yahoo</span></td>
+                    <td>
+                        <div class="fx-history-wrap">
+                            <div class="d-flex justify-content-between small"><span>с 2016</span><span style="color:var(--text-muted);">10+ л.</span></div>
+                            <div class="fx-history-bar"><span style="width:100%;"></span></div>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="fx-table-fade"></div>
+    </div>
+
+    <div class="text-center mt-4">
+        {% if user.is_authenticated %}
+        <a href="{% url 'ticker_list' %}" class="btn-pill-dark px-4">Открыть все активы</a>
+        {% else %}
+        <a href="{% url 'register' %}" class="btn-pill-dark px-4">Открыть все активы</a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ── TOOLS / INDICATORS 3×2 GRID ───────────────────────────────────────── -->
+<section class="fx-tools-section">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1" style="font-size:clamp(1.65rem,2.6vw,2.1rem);letter-spacing:-0.025em;">
+                Инструменты для ваших стратегий
+            </h2>
+            <p class="small mb-0" style="color:var(--text-muted);">
+                Индикаторы, из которых собираются торговые правила без кода.
+            </p>
+        </div>
+        <div class="fx-seg-tabs" role="tablist" aria-label="Фильтр индикаторов">
+            <button type="button" class="fx-seg-btn active" data-cat="all">Все</button>
+            <button type="button" class="fx-seg-btn" data-cat="trend">Тренд</button>
+            <button type="button" class="fx-seg-btn" data-cat="oscillator">Осцилляторы</button>
+            <button type="button" class="fx-seg-btn" data-cat="volatility">Волатильность</button>
+        </div>
+    </div>
+
+    <div class="row g-3" id="toolsGrid">
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="trend">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag fx-tool-tag-blue"><i class="bi bi-activity"></i>Тренд</span>
+                <div class="fx-tool-title">EMA (20 / 50)</div>
+                <p class="fx-tool-desc">Экспоненциальные скользящие средние и их пересечения для определения направления тренда.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Трендовый</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">RSI, MACD</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="oscillator">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag">Осциллятор</span>
+                <div class="fx-tool-title">RSI (14)</div>
+                <p class="fx-tool-desc">Индекс относительной силы для поиска перепроданности, перекупленности и точек отскока.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Осциллятор</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">EMA, Bollinger</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="oscillator">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag fx-tool-tag-blue"><i class="bi bi-bar-chart-line"></i>Импульс</span>
+                <div class="fx-tool-title">MACD</div>
+                <p class="fx-tool-desc">Схождение и расхождение скользящих средних для фиксации смены рыночного импульса.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Импульсный</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">SMA 200</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="volatility">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag">Волатильность</span>
+                <div class="fx-tool-title">Bollinger Bands</div>
+                <p class="fx-tool-desc">Динамический ценовой канал для поиска сужений, пробоев и отбоев от границ диапазона.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Волатильность</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">RSI, ATR</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="oscillator">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag">Осциллятор</span>
+                <div class="fx-tool-title">Stochastic</div>
+                <p class="fx-tool-desc">Быстрый осциллятор разворотов на боковых рынках и краткосрочных откатах цены.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Осциллятор</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">EMA, ADX</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 col-lg-4 fx-tool-item" data-cat="trend">
+            <div class="fx-tool-card">
+                <span class="fx-tool-tag fx-tool-tag-blue"><i class="bi bi-shield-check"></i>Тренд / Риск</span>
+                <div class="fx-tool-title">ADX + ATR</div>
+                <p class="fx-tool-desc">Оценка силы текущего тренда и средней амплитуды колебаний бумаги перед входом.</p>
+                <div class="fx-tool-meta">
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">Тип</span><span class="fx-tool-meta-val">Тренд и риск</span></div>
+                    <div class="fx-tool-meta-row"><span class="fx-tool-meta-key">В связке с</span><span class="fx-tool-meta-val">EMA, OBV</span></div>
+                </div>
+                <div class="d-flex gap-2">
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'stock_detail' 'SBER' %}?market=MOEX" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">График</a>
+                    <a href="{% url 'register' %}" class="btn-pill-dark flex-fill">В стратегию</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center mt-4">
+        {% if user.is_authenticated %}
+        <a href="{% url 'strategy_list' %}" class="btn-pill-dark px-4">Открыть конструктор стратегий</a>
+        {% else %}
+        <a href="{% url 'register' %}" class="btn-pill-dark px-4">Открыть конструктор стратегий</a>
+        {% endif %}
+    </div>
+</section>
+
+<!-- ── 3-CARD QUICK LINKS ────────────────────────────────────────────────── -->
+<section class="fx-resources-section">
+    <div class="row g-3">
+        <div class="col-md-4">
+            <div class="fx-resource-card">
+                <div>
+                    <h4 class="fw-bold fs-5 mb-2">Справка</h4>
+                    <p class="small mb-0" style="color:var(--text-muted);line-height:1.5;">
+                        Пошаговое руководство по добавлению тикеров и настройке условий.
+                    </p>
+                </div>
+                <div>
+                    <a href="{% url 'howto' %}" class="btn-pill-dark">Как начать →</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="fx-resource-card">
+                <div>
+                    <h4 class="fw-bold fs-5 mb-2">Стратегии</h4>
+                    <p class="small mb-0" style="color:var(--text-muted);line-height:1.5;">
+                        Соберите стратегию из 10 индикаторов с логикой И / ИЛИ за 2 минуты.
+                    </p>
+                </div>
+                <div>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'strategy_list' %}" class="btn-pill-dark">Перейти к стратегиям →</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark">Перейти к стратегиям →</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="fx-resource-card">
+                <div>
+                    <h4 class="fw-bold fs-5 mb-2">Графики</h4>
+                    <p class="small mb-0" style="color:var(--text-muted);line-height:1.5;">
+                        Смотрите свечи MOEX и США сеткой на 7 таймфреймах в одном окне.
+                    </p>
+                </div>
+                <div>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'analysis_charts' %}" class="btn-pill-dark">Открыть графики →</a>
+                    {% else %}
+                    <a href="{% url 'register' %}" class="btn-pill-dark">Открыть графики →</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.fx-seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.fx-seg-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cat = btn.dataset.cat;
+        document.querySelectorAll('.fx-tool-item').forEach(item => {
+            item.classList.toggle('d-none', cat !== 'all' && item.dataset.cat !== cat);
+        });
+    });
+});
+</script>
 {% endblock %}

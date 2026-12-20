@@ -19,21 +19,34 @@ celery_app.conf.update(
     enable_utc=True,
 )
 
-def _run_async(tickers, strategy_config):
+def _run_async(tickers, strategy_config, market="US", ticker_markets=None):
     # Создаем новый цикл для каждого потока/таски
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
     try:
-        return loop.run_until_complete(analyze_tickers_async(tickers, strategy_config))
+        return loop.run_until_complete(
+            analyze_tickers_async(
+                tickers,
+                strategy_config,
+                default_market=market,
+                ticker_markets=ticker_markets,
+            )
+        )
     finally:
         loop.close()
 
 @celery_app.task(name="tasks.analyze", bind=True)
-def run_analysis_task(self, tickers: list, strategy_config: dict):
+def run_analysis_task(
+    self,
+    tickers: list,
+    strategy_config: dict,
+    market: str = "US",
+    ticker_markets: dict = None,
+):
     """
     Фоновая задача анализа тикеров.
     """
-    matched, details = _run_async(tickers, strategy_config)
+    matched, details = _run_async(tickers, strategy_config, market=market, ticker_markets=ticker_markets)
     return {
         "matched": matched,
         "details": details

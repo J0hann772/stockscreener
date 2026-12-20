@@ -9,19 +9,25 @@ class TickerForm(forms.ModelForm):
     """
     Форма для добавления нового тикера.
 
-    Содержит одно поле — symbol (символ тикера).
-    При сохранении тикер автоматически переводится в верхний регистр.
+    Поддерживает выбор биржи (MOEX / US). Если market не передан,
+    по умолчанию используется 'US' (обратная совместимость с тестами/API).
     """
+
+    market = forms.ChoiceField(
+        choices=Ticker.MARKET_CHOICES,
+        required=False,
+        initial='MOEX',
+        widget=forms.Select(attrs={'class': 'form-select'}),
+    )
 
     class Meta:
         model = Ticker
-        fields = ['symbol']
+        fields = ['symbol', 'market']
 
     def clean_symbol(self):
-        """
-        Приводит символ тикера к верхнему регистру.
-
-        Returns:
-            str: символ тикера в верхнем регистре (например, 'aapl' → 'AAPL').
-        """
+        """Приводит символ тикера к верхнему регистру."""
         return self.cleaned_data['symbol'].upper()
+
+    def clean_market(self):
+        """Возвращает нормализованный код биржи (по умолчанию 'US')."""
+        return (self.cleaned_data.get('market') or 'US').upper()

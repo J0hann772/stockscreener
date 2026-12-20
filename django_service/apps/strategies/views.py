@@ -68,7 +68,7 @@ def strategy_edit(request, pk):
         return _save_strategy(request, strategy=strategy)
 
     conditions_data = list(strategy.conditions.values(
-        'id', 'name', 'indicator', 'params', 'operator', 'value',
+        'id', 'name', 'side', 'indicator', 'params', 'operator', 'value',
         'is_required', 'group_id', 'compare_to_indicator', 'compare_to_params'
     ))
     return render(request, 'strategies/form.html', {
@@ -117,8 +117,11 @@ def _save_strategy(request, strategy):
         indicator = cond.get('indicator', '').strip().lower()
         if not indicator:
             continue
+        raw_side = (cond.get('side') or 'entry').strip().lower()
+        side = 'exit' if raw_side == 'exit' else 'entry'
         StrategyCondition.objects.create(
             strategy=strategy,
+            side=side,
             name=cond.get('name', ''),
             indicator=indicator,
             params=cond.get('params') or {},

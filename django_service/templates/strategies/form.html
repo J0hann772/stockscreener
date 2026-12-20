@@ -1,773 +1,891 @@
 {% extends "base.html" %}
-{% load static %}
-{% block title %}{% if is_edit %}Редактирование{% else %}Создание{% endif %} стратегии{% endblock %}
+{% block title %}{% if is_edit %}Редактирование{% else %}Создание{% endif %} стратегии | StockScreener{% endblock %}
 
 {% block extra_css %}
 <style>
-  .builder-section {
-    background: var(--bs-body-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 20px;
-    padding: 1.5rem;
-    margin-bottom: 1.25rem;
-    transition: box-shadow 0.2s;
-  }
-  .builder-section:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.07); }
+.sb-wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+}
 
-  .section-label {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--bs-secondary-color);
-    margin-bottom: 0.75rem;
-  }
-  .section-label.must { color: #0ea5e9; }
-  .section-label.optional { color: #8b5cf6; }
-
-  .condition-card {
-    background: var(--bs-tertiary-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 14px;
-    padding: 1rem 1.25rem;
-    margin-bottom: 0.75rem;
-    animation: slideIn 0.2s ease;
-    position: relative;
-  }
-  @keyframes slideIn {
-    from { opacity: 0; transform: translateY(-6px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-
-  .indicator-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    background: var(--bs-body-bg);
-    border: 1px solid var(--bs-border-color);
-    border-radius: 8px;
-    padding: 4px 10px;
-    font-weight: 600;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: background 0.15s;
-  }
-  .indicator-badge:hover { background: var(--bs-secondary-bg); }
-
-  .param-input {
-    width: 80px;
-    border: 1px solid var(--bs-border-color);
-    border-radius: 8px;
-    padding: 3px 8px;
-    font-size: 0.85rem;
-    background: var(--bs-body-bg);
-    color: var(--bs-body-color);
-  }
-  .param-input:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 2px rgba(14,165,233,0.15); }
-
-  .op-select {
-    border: 1px solid var(--bs-border-color);
-    border-radius: 8px;
-    padding: 3px 6px;
-    font-size: 0.85rem;
-    background: var(--bs-body-bg);
-    color: var(--bs-body-color);
-    cursor: pointer;
-  }
-
-  /* Модалка выбора индикатора */
-  .ind-modal-item {
+.sb-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 14px;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: background 0.15s;
-    border: 1px solid transparent;
-  }
-  .ind-modal-item:hover { background: var(--bs-tertiary-bg); border-color: var(--bs-border-color); }
-  .ind-modal-item .ind-name { font-weight: 600; font-size: 0.9rem; }
-  .ind-modal-item .ind-cat  { font-size: 0.72rem; color: var(--bs-secondary-color); }
-  .fav-btn { background: none; border: none; font-size: 1rem; padding: 0 4px; cursor: pointer; }
-  .info-toggle { background: none; border: none; color: var(--bs-secondary-color); cursor: pointer; }
-  .info-toggle:hover { color: #0ea5e9; }
-  .ind-info { font-size: 0.8rem; color: var(--bs-secondary-color); padding: 6px 14px 6px 14px; display: none; }
-  .ind-info.open { display: block; }
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
 
-  .ind-group-title {
+.sb-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.2rem 1.3rem;
+    margin-bottom: 1rem;
+}
+
+.sb-card-entry {
+    border-left: 3px solid #22c55e;
+}
+
+.sb-card-exit {
+    border-left: 3px solid #ef4444;
+}
+
+.sb-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.85rem;
+}
+
+.sb-badge {
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: var(--bs-secondary-color);
-    padding: 8px 14px 4px;
-    margin-top: 4px;
-  }
+    letter-spacing: 0.06em;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+}
 
-  .or-group-wrapper {
-    border: 1.5px dashed var(--bs-border-color);
-    border-radius: 16px;
-    padding: 1rem;
-    margin-bottom: 1rem;
-    position: relative;
-  }
-  .or-group-label {
-    position: absolute;
-    top: -11px;
-    left: 1rem;
-    background: var(--bs-body-bg);
-    padding: 0 8px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    color: #8b5cf6;
+.sb-badge-buy {
+    background: rgba(34, 197, 94, 0.14);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.sb-badge-sell {
+    background: rgba(239, 68, 68, 0.14);
+    color: #f87171;
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.sb-logic-toggle {
+    display: inline-flex;
+    align-items: center;
+    background: #070a10;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    padding: 2px;
+    gap: 2px;
+}
+
+.sb-logic-btn {
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 0.74rem;
+    font-weight: 600;
+    padding: 0.25rem 0.65rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+}
+
+.sb-logic-btn:hover {
+    color: #e2e8f0;
+}
+
+.sb-logic-btn.active {
+    background: rgba(34, 197, 94, 0.18);
+    color: #4ade80;
+}
+
+.sb-label {
+    font-size: 0.68rem;
+    font-weight: 600;
     text-transform: uppercase;
-    letter-spacing: 0.07em;
-  }
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+    display: block;
+}
 
-  .cross-indicator-row { margin-top: 8px; display: none; }
-  .cross-indicator-row.visible { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sb-input, .sb-select {
+    height: 38px;
+    padding: 0 0.75rem;
+    font-size: 0.86rem;
+    color: var(--text-primary, #f1f5f9);
+    background: #070a10;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    color-scheme: dark;
+}
 
-  .ind-tabs .nav-link {
-    color: var(--bs-secondary-color);
-    border-radius: 8px;
-    padding: 6px 16px;
-    margin-right: 8px;
+[data-bs-theme="light"] .sb-input,
+[data-bs-theme="light"] .sb-select {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.14);
+    color-scheme: light;
+}
+
+.sb-select {
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    padding-right: 2.2rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M4 6l4 4 4-4' stroke='%2394a3b8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.72rem center;
+    background-size: 12px 12px;
+    cursor: pointer;
+}
+
+.sb-rule-hint {
+    flex: 1 1 100%;
+    font-size: 0.74rem;
+    color: #64748b;
+    padding-top: 0.2rem;
+    line-height: 1.35;
+}
+
+.sb-input:focus, .sb-select:focus {
+    border-color: #1d6ff2;
+    box-shadow: 0 0 0 3px rgba(29, 111, 242, 0.18);
+}
+
+.sb-input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.sb-input[type="number"]::-webkit-outer-spin-button,
+.sb-input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+textarea.sb-input {
+    height: auto;
+    padding: 0.6rem 0.75rem;
+}
+
+.sb-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.sb-preset-btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+    padding: 0.45rem 0.85rem;
+    color: #cbd5e1;
+    font-size: 0.81rem;
     font-weight: 500;
-  }
-  .ind-tabs .nav-link.active {
-    background-color: var(--bs-secondary-bg);
-    color: var(--bs-body-color);
-    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
-  }
-  
-  .cursor-pointer { cursor: pointer; }
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.sb-preset-btn:hover {
+    border-color: rgba(29, 111, 242, 0.5);
+    background: rgba(29, 111, 242, 0.12);
+    color: #ffffff;
+}
+
+.sb-preview {
+    background: rgba(29, 111, 242, 0.07);
+    border: 1px solid rgba(29, 111, 242, 0.24);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    font-size: 0.84rem;
+    color: #cbd5e1;
+    margin-bottom: 1rem;
+    line-height: 1.45;
+}
+
+.sb-rule-row {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 0.7rem 0.8rem;
+    margin-bottom: 0.6rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.sb-param-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+}
+
+.sb-param-chip input {
+    width: 66px;
+    height: 34px;
+    padding: 0 0.45rem;
+    font-size: 0.8rem;
+}
+
+.sb-remove-btn {
+    margin-left: auto;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.24);
+    background: rgba(239, 68, 68, 0.08);
+    color: #f87171;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.sb-remove-btn:hover {
+    background: rgba(239, 68, 68, 0.18);
+}
+
+.sb-empty {
+    font-size: 0.82rem;
+    color: #64748b;
+    padding: 0.65rem 0.85rem;
+    border: 1px dashed rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    margin-bottom: 0.65rem;
+}
 </style>
 {% endblock %}
 
 {% block content %}
-<div class="d-flex align-items-center gap-3 mb-4">
-  <a href="{% url 'strategy_list' %}" class="btn btn-outline-custom btn-sm">← Назад</a>
-  <h3 class="mb-0">{% if is_edit %}Редактирование{% else %}Создание{% endif %} стратегии</h3>
-</div>
-
-<div id="builderApp">
-
-  <!-- Основные поля стратегии -->
-  <div class="builder-section">
-    <div class="section-label">Основная информация</div>
-    <div class="mb-3">
-      <label class="form-label fw-semibold" for="stratName">Название стратегии <span class="text-danger">*</span></label>
-      <input id="stratName" type="text" class="form-control"
-             placeholder="Например: RSI Oversold + EMA Cross"
-             value="{{ strategy.name|default:'' }}">
-    </div>
-    <div class="mb-3">
-      <label class="form-label fw-semibold" for="stratDesc">Описание <span class="text-muted fw-normal fs-6">(необязательно)</span></label>
-      <textarea id="stratDesc" class="form-control" rows="2"
-                placeholder="Опишите логику стратегии...">{{ strategy.description|default:'' }}</textarea>
-    </div>
-  </div>
-
-  <!-- Обязательные условия (MUST) -->
-  <div class="builder-section">
-    <div class="section-label must">● Обязательные условия — ВСЕ должны выполниться (AND)</div>
-    <div id="must-container"></div>
-    <button type="button" class="btn btn-outline-custom btn-sm mt-1"
-            onclick="openIndicatorModal('must', null)">
-      <i class="bi bi-plus-lg me-1"></i>Добавить условие
-    </button>
-  </div>
-
-  <!-- OR-группы -->
-  <div id="or-groups-wrapper"></div>
-  <button type="button" class="btn btn-outline-custom btn-sm mb-4"
-          onclick="addOrGroup()">
-    <i class="bi bi-diagram-3 me-1"></i>Добавить OR-группу
-  </button>
-
-  <!-- Кнопки -->
-  <div class="d-flex gap-3 mt-2">
-    <button type="button" id="saveBtn" class="btn btn-primary-custom px-4"
-            onclick="saveStrategy()">
-      <span id="saveBtnSpinner" class="spinner-border spinner-border-sm me-2 d-none"></span>
-      Сохранить стратегию
-    </button>
-    <a href="{% url 'strategy_list' %}" class="btn btn-outline-custom">Отмена</a>
-  </div>
-  <div id="formError" class="text-danger mt-2 d-none"></div>
-</div>
-
-<!-- ═══ МОДАЛКА ВЫБОРА ИНДИКАТОРА ═══════════════════════════════════════════ -->
-<div class="modal fade" id="indicatorModal" tabindex="-1">
-  <div class="modal-dialog modal-lg">
-    <div class="modal-content">
-      <div class="modal-header pb-2">
-        <h5 class="modal-title">Выбор индикатора</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-      </div>
-      <div class="modal-body pt-2">
-        <!-- Поиск -->
-        <div class="position-relative mb-3">
-          <i class="bi bi-search text-muted position-absolute" style="top: 50%; left: 14px; transform: translateY(-50%); pointer-events: none;"></i>
-          <input id="indSearch" type="text" class="form-control shadow-none" style="padding-left: 36px; border-radius: 8px;"
-                 placeholder="Поиск индикатора..." oninput="filterIndicators()">
+<div class="sb-wrap">
+    <div class="sb-header">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <a href="{% url 'strategy_list' %}" class="btn-pill-ghost">
+                <i class="bi bi-arrow-left"></i>Назад
+            </a>
+            <div>
+                <h3 class="fw-bold mb-0" style="letter-spacing:-0.02em;">
+                    {% if is_edit %}Редактирование стратегии{% else %}Новая стратегия{% endif %}
+                </h3>
+                <div class="small" style="color:var(--text-muted);">
+                    Задайте условия покупки и продажи — они сразу будут доступны в Скринере и Бэктесте
+                </div>
+            </div>
         </div>
-        <!-- Вкладки -->
-        <ul class="nav nav-pills ind-tabs mb-3" id="indTabs">
-          <li class="nav-item">
-            <button class="nav-link active" onclick="setIndTab('all', this)">Все</button>
-          </li>
-          <li class="nav-item">
-            <button class="nav-link" onclick="setIndTab('fav', this)"><i class="bi bi-star-fill text-warning me-1"></i>Избранные</button>
-          </li>
-        </ul>
-        <!-- Список -->
-        <div id="indicatorList" style="max-height: 420px; overflow-y: auto;"></div>
-      </div>
     </div>
-  </div>
-</div>
 
+    {% if not is_edit %}
+    <div class="sb-card">
+        <div class="sb-label mb-2">Быстрый старт — готовые шаблоны в 1 клик</div>
+        <div class="sb-presets">
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('rsi_trend')">
+                <i class="bi bi-shield-check text-success"></i>RSI в тренде (Close &gt; SMA 200)
+            </button>
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('rsi_bounce')">
+                <i class="bi bi-lightning-charge text-primary"></i>Отскок RSI (35 → 70)
+            </button>
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('ema_cross')">
+                <i class="bi bi-graph-up-arrow text-success"></i>Золотой крест EMA 20/50
+            </button>
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('ema_adx')">
+                <i class="bi bi-speedometer2 text-info"></i>Тренд EMA + сила ADX
+            </button>
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('bb_revert')">
+                <i class="bi bi-distribute-vertical text-warning"></i>Возврат по Bollinger (20, 2)
+            </button>
+            <button type="button" class="sb-preset-btn" onclick="applyTemplate('macd_impulse')">
+                <i class="bi bi-bar-chart-line text-primary"></i>Импульс MACD + EMA 50
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Живое текстовое описание стратегии -->
+    <div class="sb-preview" id="sbPreview">
+        <i class="bi bi-magic text-primary me-1"></i>
+        <span id="sbPreviewText">Добавьте хотя бы одно условие покупки ниже или выберите готовый шаблон.</span>
+    </div>
+
+    <!-- Основная информация -->
+    <div class="sb-card">
+        <div class="row g-3">
+            <div class="col-md-5">
+                <label class="sb-label" for="stratName">Название стратегии *</label>
+                <input id="stratName" type="text" class="sb-input w-100"
+                       value="{{ strategy.name|default:'' }}"
+                       placeholder="Например: Отскок RSI 35 → 70">
+            </div>
+            <div class="col-md-7">
+                <label class="sb-label" for="stratDesc">Описание (необязательно)</label>
+                <input id="stratDesc" type="text" class="sb-input w-100"
+                       value="{{ strategy.description|default:'' }}"
+                       placeholder="Короткая заметка: на каком рынке и таймфрейме тестируете">
+            </div>
+        </div>
+    </div>
+
+    <!-- Блок 1: ПОКУПКА (Entry) -->
+    <div class="sb-card sb-card-entry">
+        <div class="sb-section-title">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="sb-badge sb-badge-buy">Покупка</span>
+                <span class="fw-semibold" id="entryLogicTitle">Когда открываем сделку (все условия должны совпасть — И)</span>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="sb-logic-toggle" role="group" aria-label="Логика условий покупки">
+                    <button type="button" class="sb-logic-btn active" id="logicAndBtn" onclick="setEntryLogic('and')" title="Покупать только если выполнены ВСЕ правила сразу">Все (И)</button>
+                    <button type="button" class="sb-logic-btn" id="logicOrBtn" onclick="setEntryLogic('or')" title="Покупать если выполнено ХОТЯ БЫ ОДНО правило">Любое (ИЛИ)</button>
+                </div>
+                <button type="button" class="btn-pill-ghost" onclick="addRule('entry')">
+                    <i class="bi bi-plus-lg"></i>Добавить правило покупки
+                </button>
+            </div>
+        </div>
+        <div id="entryRulesBox"></div>
+    </div>
+
+    <!-- Блок 2: ПРОДАЖА (Exit) -->
+    <div class="sb-card sb-card-exit">
+        <div class="sb-section-title">
+            <div class="d-flex align-items-center gap-2">
+                <span class="sb-badge sb-badge-sell">Продажа</span>
+                <span class="fw-semibold">Когда закрываем сделку по индикатору (любое из правил — ИЛИ)</span>
+            </div>
+            <button type="button" class="btn-pill-ghost" onclick="addRule('exit')">
+                <i class="bi bi-plus-lg"></i>Добавить правило продажи
+            </button>
+        </div>
+        <div id="exitRulesBox"></div>
+        <div class="small" style="color:#64748b;">
+            Необязательно. В бэктесте также всегда работают Stop-Loss, Take-Profit и лимит баров удержания.
+        </div>
+    </div>
+
+    <div id="sbError" class="alert alert-danger d-none" role="alert"></div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap mt-3">
+        <button type="button" id="saveStratBtn" class="btn-pill-blue" style="padding:0.6rem 1.6rem;">
+            <i class="bi bi-check2-circle"></i>Сохранить стратегию
+        </button>
+        <a href="{% url 'strategy_list' %}" class="btn-pill-ghost">Отмена</a>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script>
-// ════════════════════════════════════════════════════════════════
-// КОНФИГ ИНДИКАТОРОВ
-// ════════════════════════════════════════════════════════════════
-const INDICATOR_META = {
-  rsi: {
-    label: 'RSI', category: 'Осциллятор',
-    scale: 'oscillator_0_100',
-    description: 'Индекс относительной силы (0–100). Выше 70 — перекупленность, ниже 30 — перепроданность.',
-    params: [{ key: 'length', label: 'Период', default: 14, min: 2, max: 200 }],
-    crossable_with: []   // нет смысла cross с другим индикатором
-  },
-  ema: {
-    label: 'EMA', category: 'Тренд',
-    scale: 'price_line',
-    description: 'Экспоненциальное скользящее среднее. Больший вес последним ценам. Используется для определения направления тренда.',
-    params: [{ key: 'length', label: 'Период', default: 9, min: 1, max: 500 }],
-    crossable_with: ['ema', 'sma']
-  },
-  sma: {
-    label: 'SMA', category: 'Тренд',
-    scale: 'price_line',
-    description: 'Простое скользящее среднее. Равный вес всем ценам. Медленнее EMA, меньше ложных сигналов.',
-    params: [{ key: 'length', label: 'Период', default: 9, min: 1, max: 500 }],
-    crossable_with: ['ema', 'sma']
-  },
-  macd: {
-    label: 'MACD', category: 'Тренд',
-    scale: 'macd_line',
-    description: 'Разность быстрой и медленной EMA. Histogram > 0 — бычий импульс. Пересечение сигнальной линии — сигнал входа.',
-    params: [
-      { key: 'fast',   label: 'Быстрый',   default: 12, min: 2, max: 100 },
-      { key: 'slow',   label: 'Медленный', default: 26, min: 2, max: 200 },
-      { key: 'signal', label: 'Сигнал',    default: 9,  min: 1, max: 50  },
-    ],
-    crossable_with: []
-  },
-  bb: {
-    label: 'Bollinger Bands', category: 'Волатильность',
-    scale: 'price_line',
-    description: 'Полосы волатильности вокруг SMA. Цена выше верхней полосы — перекупленность. Ниже нижней — перепроданность.',
-    params: [
-      { key: 'length', label: 'Период', default: 20, min: 2, max: 200 },
-      { key: 'std',    label: 'Откл (σ)', default: 2, min: 0.5, max: 5, step: 0.5 },
-    ],
-    crossable_with: []
-  },
-  atr: {
-    label: 'ATR', category: 'Волатильность',
-    scale: 'price_volatility',
-    description: 'Средний истинный диапазон свечи. Высокий ATR — высокая волатильность. Используется для стоп-лоссов.',
-    params: [{ key: 'length', label: 'Период', default: 14, min: 1, max: 100 }],
-    crossable_with: []
-  },
-  stoch: {
-    label: 'Stochastic', category: 'Осциллятор',
-    scale: 'oscillator_0_100',
-    description: 'Положение цены в диапазоне High-Low (0–100). Выше 80 — перекупленность, ниже 20 — перепроданность.',
-    params: [
-      { key: 'k',        label: '%K период', default: 14, min: 1, max: 100 },
-      { key: 'd',        label: '%D период', default: 3,  min: 1, max: 50  },
-      { key: 'smooth_k', label: 'Сглаживание', default: 3,min: 1, max: 50 },
-    ],
-    crossable_with: []
-  },
-  obv: {
-    label: 'OBV', category: 'Объём',
-    scale: 'volume_cumulative',
-    description: 'Балансовый объём. Растёт с ценой — подтверждение тренда. Дивергенция с ценой — сигнал разворота.',
-    params: [],
-    crossable_with: []
-  },
-  cci: {
-    label: 'CCI', category: 'Осциллятор',
-    scale: 'cci_scale',
-    description: 'Индекс товарного канала. Выше +100 — перекупленность, ниже -100 — перепроданность.',
-    params: [{ key: 'length', label: 'Период', default: 20, min: 2, max: 200 }],
-    crossable_with: []
-  },
-  adx: {
-    label: 'ADX', category: 'Тренд',
-    scale: 'oscillator_0_100',
-    description: 'Индекс направленного движения. Выше 25 — сильный тренд. Не показывает направление, только силу.',
-    params: [{ key: 'length', label: 'Период', default: 14, min: 1, max: 100 }],
-    crossable_with: []
-  },
-};
+const CSRF_TOKEN = "{{ csrf_token }}";
+const SAVE_URL = window.location.pathname;
+const EXISTING_CONDITIONS = {{ conditions_json|default:"[]"|safe }};
 
-const OPERATOR_LABELS = {
-  '>':          'Больше (>)',
-  '<':          'Меньше (<)',
-  '=':          'Равно (=)',
-  'cross_up':   '↑ Пересечение снизу',
-  'cross_down': '↓ Пересечение сверху',
-};
-
-// ════════════════════════════════════════════════════════════════
-// СОСТОЯНИЕ ПРИЛОЖЕНИЯ
-// ════════════════════════════════════════════════════════════════
-let conditions = [];         // все условия (объекты)
-let orGroupCount = 0;        // счётчик созданных OR-групп (только вверх)
-let _modalContext = null;    // { type: 'must'|'or', groupId: int|null, condId: int|null }
-let _condIdCounter = 0;
-
-const MAX_CONDITIONS = 15;   // лимит условий всего
-const MAX_OR_GROUPS  = 5;    // лимит OR-групп
-
-function nextId() { return ++_condIdCounter; }
-
-function _showLimitToast(msg) {
-  // Удаляем предыдущий тост если есть
-  const old = document.getElementById('limitToast');
-  if (old) old.remove();
-  const t = document.createElement('div');
-  t.id = 'limitToast';
-  t.style.cssText = `
-    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
-    background: #1e293b; color: #f1f5f9; padding: 10px 20px;
-    border-radius: 10px; font-size: 0.875rem; z-index: 9999;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.2); animation: slideIn 0.2s ease;
-  `;
-  t.textContent = '⚠ ' + msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3000);
-}
-
-const favorites = new Set(JSON.parse(localStorage.getItem('ind_favorites') || '[]'));
-
-function toggleFav(indKey) {
-  if (favorites.has(indKey)) favorites.delete(indKey);
-  else favorites.add(indKey);
-  localStorage.setItem('ind_favorites', JSON.stringify([...favorites]));
-  renderIndicatorModal();
-}
-
-// ════════════════════════════════════════════════════════════════
-// МОДАЛКА ИНДИКАТОРОВ
-// ════════════════════════════════════════════════════════════════
-let _currentIndTab = 'all';
-
-function openIndicatorModal(type, groupId, condId = null) {
-  // При добавлении нового условия (condId === null) — проверяем лимит
-  if (condId === null && conditions.length >= MAX_CONDITIONS) {
-    _showLimitToast(`Максимум ${MAX_CONDITIONS} условий в стратегии`);
-    return;
-  }
-  _modalContext = { type, groupId, condId };
-  document.getElementById('indSearch').value = '';
-  renderIndicatorModal();
-  new bootstrap.Modal(document.getElementById('indicatorModal')).show();
-}
-
-function setIndTab(tab, btn) {
-  _currentIndTab = tab;
-  document.querySelectorAll('#indTabs .nav-link').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  renderIndicatorModal();
-}
-
-function filterIndicators() { renderIndicatorModal(); }
-
-function renderIndicatorModal() {
-  const query = (document.getElementById('indSearch').value || '').toLowerCase();
-  const listEl = document.getElementById('indicatorList');
-  listEl.innerHTML = '';
-
-  const groups = {};
-  Object.entries(INDICATOR_META).forEach(([key, meta]) => {
-    if (_currentIndTab === 'fav' && !favorites.has(key)) return;
-    if (query && !meta.label.toLowerCase().includes(query) && !meta.category.toLowerCase().includes(query)) return;
-    if (!groups[meta.category]) groups[meta.category] = [];
-    groups[meta.category].push({ key, ...meta });
-  });
-
-  if (Object.keys(groups).length === 0) {
-    listEl.innerHTML = '<div class="text-muted text-center py-4">Ничего не найдено</div>';
-    return;
-  }
-
-  Object.entries(groups).forEach(([cat, items]) => {
-    listEl.insertAdjacentHTML('beforeend', `<div class="ind-group-title">${cat}</div>`);
-    items.forEach(({ key, label, description, params }) => {
-      const isFav = favorites.has(key);
-      const infoId = `info-${key}`;
-      const html = `
-        <div class="ind-modal-item" id="ind-row-${key}">
-          <div style="flex:1" onclick="selectIndicator('${key}')">
-            <span class="ind-name">${label}</span>
-            <span class="ind-cat ms-2">${params.length ? params.map(p=>p.label+': '+p.default).join(', ') : '—'}</span>
-          </div>
-          <button class="info-toggle me-1" type="button" onclick="event.stopPropagation();toggleInfo('${infoId}')">
-            <i class="bi bi-question-circle"></i>
-          </button>
-          <button class="fav-btn" type="button" onclick="event.stopPropagation();toggleFav('${key}');renderIndicatorModal()">
-            ${isFav ? '<i class="bi bi-star-fill text-warning fs-5"></i>' : '<i class="bi bi-star text-muted fs-5"></i>'}
-          </button>
-        </div>
-        <div class="ind-info" id="${infoId}">${description}</div>`;
-      listEl.insertAdjacentHTML('beforeend', html);
-    });
-  });
-}
-
-function toggleInfo(id) {
-  const el = document.getElementById(id);
-  el.classList.toggle('open');
-}
-
-function selectIndicator(key) {
-  bootstrap.Modal.getInstance(document.getElementById('indicatorModal')).hide();
-  const meta = INDICATOR_META[key];
-  const defaultParams = {};
-  meta.params.forEach(p => { defaultParams[p.key] = p.default; });
-
-  const cond = {
-    id: nextId(),
-    name: '',
-    indicator: key,
-    params: defaultParams,
-    operator: '>',
-    value: 0,
-    is_required: _modalContext.type === 'must',
-    group_id: _modalContext.groupId,
-    compare_to_indicator: null,
-    compare_to_params: null,
-  };
-
-  if (_modalContext.condId !== null) {
-    const idx = conditions.findIndex(c => c.id === _modalContext.condId);
-    if (idx !== -1) conditions[idx] = { ...conditions[idx], ...cond, id: _modalContext.condId };
-  } else {
-    conditions.push(cond);
-  }
-
-  renderBuilder();
-}
-
-// ════════════════════════════════════════════════════════════════
-// РЕНДЕР КОНСТРУКТОРА
-// ════════════════════════════════════════════════════════════════
-function renderBuilder() {
-  renderMust();
-  renderOrGroups();
-}
-
-function renderMust() {
-  const mustConds = conditions.filter(c => c.is_required);
-  const container = document.getElementById('must-container');
-  container.innerHTML = '';
-  mustConds.forEach(cond => container.appendChild(buildCondCard(cond, false)));
-}
-
-function renderOrGroups() {
-  const wrapper = document.getElementById('or-groups-wrapper');
-  wrapper.innerHTML = '';
-
-  const groupIds = [...new Set(
-    conditions.filter(c => !c.is_required).map(c => c.group_id)
-  )].filter(g => g !== null && g !== undefined).sort((a, b) => a - b);
-
-  groupIds.forEach((gid, index) => {
-    const visualIndex = index + 1;
-    const groupConds = conditions.filter(c => !c.is_required && c.group_id === gid);
-    const groupEl = document.createElement('div');
-    groupEl.className = 'builder-section or-group-wrapper';
-    groupEl.dataset.groupId = gid;
-
-    const labelHtml = `<div class="or-group-label">OR-группа #${visualIndex} — хотя бы одно из</div>`;
-    const removeGroupBtn = `<button type="button" class="btn btn-sm text-danger border-0" style="position: absolute; top: -14px; right: 1rem; background: var(--bs-body-bg); padding: 2px 8px; font-weight: 500; font-size: 0.75rem;" onclick="removeOrGroup(${gid})"><i class="bi bi-x-lg me-1"></i>Удалить группу</button>`;
-    const condContainer = document.createElement('div');
-    condContainer.id = `or-group-${gid}`;
-    groupConds.forEach(cond => condContainer.appendChild(buildCondCard(cond, true)));
-
-    groupEl.innerHTML = labelHtml + removeGroupBtn;
-    groupEl.appendChild(condContainer);
-    groupEl.insertAdjacentHTML('beforeend', `
-      <button type="button" class="btn btn-outline-custom btn-sm mt-2"
-              onclick="openIndicatorModal('or', ${gid})">
-        <i class="bi bi-plus-lg me-1"></i>Добавить условие в группу
-      </button>`);
-    wrapper.appendChild(groupEl);
-  });
-}
-
-function buildCondCard(cond, isOr) {
-  const meta = INDICATOR_META[cond.indicator] || {};
-  const card = document.createElement('div');
-  card.className = 'condition-card';
-  card.dataset.condId = cond.id;
-
-  // Имя условия
-  let html = `
-    <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
-      <input type="text" class="form-control form-control-sm" style="max-width:220px"
-             placeholder="Имя условия (необязательно)"
-             value="${cond.name || ''}"
-             oninput="updateCond(${cond.id}, 'name', this.value)">
-      <span class="indicator-badge" onclick="openIndicatorModal('${isOr ? 'or' : 'must'}', ${cond.group_id}, ${cond.id})">
-        ${meta.label || cond.indicator}
-        <i class="bi bi-chevron-down" style="font-size:0.7rem"></i>
-      </span>
-      <button type="button" class="btn btn-sm btn-outline-danger ms-auto"
-              onclick="removeCondition(${cond.id})" style="border-radius:8px">
-        <i class="bi bi-trash"></i>
-      </button>
-    </div>`;
-
-  // Параметры индикатора
-  if (meta.params && meta.params.length > 0) {
-    html += `<div class="d-flex align-items-center gap-2 flex-wrap mb-2">`;
-    meta.params.forEach(p => {
-      const val = (cond.params && cond.params[p.key] !== undefined) ? cond.params[p.key] : p.default;
-      html += `
-        <label class="text-muted" style="font-size:0.8rem">${p.label}:
-          <input type="number" class="param-input" value="${val}" min="${p.min}" max="${p.max}" step="${p.step||1}"
-                 onchange="let v=parseFloat(this.value); if(v<${p.min})v=${p.min}; if(v>${p.max})v=${p.max}; this.value=v; updateParam(${cond.id}, '${p.key}', v)">
-        </label>`;
-    });
-    html += `</div>`;
-  }
-
-  // Оператор и значение
-  const isCross = cond.operator === 'cross_up' || cond.operator === 'cross_down';
-  const canCross = meta.crossable_with && meta.crossable_with.length > 0;
-  let opsHtml = `<div class="d-flex align-items-center gap-2 flex-wrap">
-    <span class="text-muted" style="font-size:0.8rem">если</span>
-    <select class="op-select" onchange="updateOperator(${cond.id}, this.value)">`;
-  Object.entries(OPERATOR_LABELS).forEach(([op, label]) => {
-    const crossOp = op === 'cross_up' || op === 'cross_down';
-    if (crossOp && !canCross) return;   // Скрываем cross-опции если нет смысла
-    opsHtml += `<option value="${op}" ${cond.operator === op ? 'selected' : ''}>${label}</option>`;
-  });
-  opsHtml += `</select>`;
-
-  // Значение (скрываем при cross_indicator)
-  const hasCompare = !!cond.compare_to_indicator;
-  opsHtml += `
-    <input type="number" class="param-input" style="width:90px" step="0.01"
-           value="${cond.value !== null && cond.value !== undefined ? cond.value : 0}"
-           ${hasCompare ? 'style="display:none"' : ''}
-           id="val-${cond.id}"
-           onchange="updateCond(${cond.id}, 'value', parseFloat(this.value))">
-  </div>`;
-
-  // Блок сравнения с другим индикатором (при cross_up/cross_down)
-  if (canCross) {
-    const displayCross = isCross ? 'visible' : '';
-    const crossMeta = cond.compare_to_indicator ? INDICATOR_META[cond.compare_to_indicator] : null;
-    let crossSelect = `<select class="op-select" onchange="updateCrossIndicator(${cond.id}, this.value)">
-      <option value="">—выбрать—</option>`;
-    meta.crossable_with.forEach(ck => {
-      const cm = INDICATOR_META[ck];
-      crossSelect += `<option value="${ck}" ${cond.compare_to_indicator === ck ? 'selected' : ''}>${cm.label}</option>`;
-    });
-    crossSelect += `</select>`;
-
-    let crossParams = '';
-    if (crossMeta && crossMeta.params.length > 0) {
-      crossMeta.params.forEach(p => {
-        const v = (cond.compare_to_params && cond.compare_to_params[p.key] !== undefined)
-          ? cond.compare_to_params[p.key] : p.default;
-        crossParams += `<label class="text-muted" style="font-size:0.8rem">${p.label}:
-          <input type="number" class="param-input" value="${v}" min="${p.min}" max="${p.max}"
-                 onchange="let v=parseFloat(this.value); if(v<${p.min})v=${p.min}; if(v>${p.max})v=${p.max}; this.value=v; updateCrossParam(${cond.id}, '${p.key}', v)">
-          </label>`;
-      });
-    }
-
-    opsHtml += `
-      <div class="cross-indicator-row ${displayCross}" id="cross-row-${cond.id}">
-        <span class="text-muted" style="font-size:0.8rem">индикатор:</span>
-        ${crossSelect}
-        ${crossParams}
-      </div>`;
-  }
-
-  html += opsHtml;
-  card.innerHTML = html;
-  return card;
-}
-
-// ════════════════════════════════════════════════════════════════
-// ОБНОВЛЕНИЕ СОСТОЯНИЯ
-// ════════════════════════════════════════════════════════════════
-function updateCond(id, key, val) {
-  const c = conditions.find(c => c.id === id);
-  if (c) c[key] = val;
-}
-
-function updateParam(id, paramKey, val) {
-  const c = conditions.find(c => c.id === id);
-  if (c) { if (!c.params) c.params = {}; c.params[paramKey] = parseFloat(val); }
-}
-
-function updateCrossParam(id, paramKey, val) {
-  const c = conditions.find(c => c.id === id);
-  if (c) { if (!c.compare_to_params) c.compare_to_params = {}; c.compare_to_params[paramKey] = parseFloat(val); }
-}
-
-function updateOperator(id, op) {
-  const c = conditions.find(c => c.id === id);
-  if (!c) return;
-  c.operator = op;
-  const isCross = op === 'cross_up' || op === 'cross_down';
-  const crossRow = document.getElementById(`cross-row-${id}`);
-  const valInput = document.getElementById(`val-${id}`);
-  if (crossRow) crossRow.classList.toggle('visible', isCross);
-  if (valInput) valInput.style.display = isCross && c.compare_to_indicator ? 'none' : '';
-  if (!isCross) { c.compare_to_indicator = null; c.compare_to_params = null; }
-}
-
-function updateCrossIndicator(id, indKey) {
-  const c = conditions.find(c => c.id === id);
-  if (!c) return;
-  c.compare_to_indicator = indKey || null;
-  c.compare_to_params = indKey && INDICATOR_META[indKey]
-    ? Object.fromEntries(INDICATOR_META[indKey].params.map(p => [p.key, p.default])) : null;
-  renderBuilder();
-}
-
-function removeCondition(id) {
-  conditions = conditions.filter(c => c.id !== id);
-  renderBuilder();
-}
-
-function addOrGroup() {
-  const activeGroups = new Set(
-    conditions.filter(c => !c.is_required && c.group_id !== null).map(c => c.group_id)
-  ).size;
-  if (activeGroups >= MAX_OR_GROUPS) {
-    _showLimitToast(`Максимум ${MAX_OR_GROUPS} OR-групп в стратегии`);
-    return;
-  }
-  orGroupCount++;
-  openIndicatorModal('or', orGroupCount);
-}
-
-function removeOrGroup(gid) {
-  conditions = conditions.filter(c => !(c.group_id === gid && !c.is_required));
-  renderBuilder();
-}
-
-// ════════════════════════════════════════════════════════════════
-// СОХРАНЕНИЕ
-// ════════════════════════════════════════════════════════════════
-function saveStrategy() {
-  const name = document.getElementById('stratName').value.trim();
-  const errorEl = document.getElementById('formError');
-  errorEl.classList.add('d-none');
-
-  if (!name) {
-    errorEl.textContent = 'Введите название стратегии';
-    errorEl.classList.remove('d-none');
-    return;
-  }
-
-  if (conditions.length > MAX_CONDITIONS) {
-    errorEl.textContent = `Превышен лимит условий (максимум ${MAX_CONDITIONS})`;
-    errorEl.classList.remove('d-none');
-    return;
-  }
-
-  const payload = {
-    name,
-    description: document.getElementById('stratDesc').value,
-    is_active: true,
-    conditions: conditions.map(c => ({
-      name: c.name || '',
-      indicator: c.indicator,
-      params: c.params || {},
-      operator: c.operator,
-      value: c.value,
-      is_required: c.is_required,
-      group_id: c.group_id,
-      compare_to_indicator: c.compare_to_indicator || null,
-      compare_to_params: c.compare_to_params || null,
-    })),
-  };
-
-  const btn = document.getElementById('saveBtn');
-  const spinner = document.getElementById('saveBtnSpinner');
-  btn.disabled = true;
-  spinner.classList.remove('d-none');
-
-  const url = {% if is_edit %}'{% url "strategy_edit" strategy.pk %}'{% else %}'{% url "strategy_create" %}'{% endif %};
-
-  fetch(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-CSRFToken': '{{ csrf_token }}',
+const INDICATORS = [
+    {
+        key: 'close',
+        label: 'Цена закрытия (Close)',
+        desc: 'Текущая цена акции на закрытии свечи. Чаще всего сравнивают со скользящей (Close > SMA 200 — восходящий тренд) или с полосами Боллинджера.',
+        params: [],
+        defOp: '>',
+        defVal: null,
+        cross: true,
+        crossDef: { ind: 'sma', params: { window: 200 } },
     },
-    body: JSON.stringify(payload),
-  })
-  .then(r => r.json())
-  .then(data => {
-    if (data.success) {
-      window.location.href = data.redirect;
-    } else {
-      errorEl.textContent = data.error || 'Ошибка сохранения';
-      errorEl.classList.remove('d-none');
-      btn.disabled = false;
-      spinner.classList.add('d-none');
+    {
+        key: 'rsi',
+        label: 'RSI (индекс силы)',
+        desc: 'Показывает, перегрета ли акция (0–100). Ниже 30–35 — часто перепродана (ждут отскок), выше 70 — перекуплена (часто продают).',
+        params: [{ k: 'window', lbl: 'Период', def: 14 }],
+        defOp: '<',
+        defVal: 35,
+        cross: false,
+    },
+    {
+        key: 'ema',
+        label: 'EMA (быстрая средняя)',
+        desc: 'Экспоненциальная скользящая средняя — сильнее реагирует на свежие цены. Пересечение EMA 20 вверх над EMA 50 — «золотой крест» (тренд вверх).',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }],
+        defOp: 'cross_up',
+        defVal: null,
+        cross: true,
+        crossDef: { ind: 'ema', params: { window: 50 } },
+    },
+    {
+        key: 'sma',
+        label: 'SMA (простая средняя)',
+        desc: 'Обычное среднее цены закрытия за N свечей. Используется для определения направления тренда и пересечений (например, SMA 50 и SMA 200).',
+        params: [{ k: 'window', lbl: 'Период', def: 200 }],
+        defOp: 'cross_up',
+        defVal: null,
+        cross: true,
+        crossDef: { ind: 'sma', params: { window: 50 } },
+    },
+    {
+        key: 'bb_lower',
+        label: 'Bollinger Lower (нижняя)',
+        desc: 'Нижняя граница канала волатильности Боллинджера. Когда цена уходит ниже неё, акцию часто считают временно перепроданной.',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }, { k: 'std', lbl: 'Откл.', def: 2 }],
+        defOp: '>',
+        defVal: 0,
+        cross: false,
+    },
+    {
+        key: 'bb_mid',
+        label: 'Bollinger Mid (средняя)',
+        desc: 'Средняя линия канала Боллинджера (равна SMA N). Удобная цель для закрытия сделки на возврате к среднему.',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }],
+        defOp: '>',
+        defVal: 0,
+        cross: false,
+    },
+    {
+        key: 'bb_upper',
+        label: 'Bollinger Upper (верхняя)',
+        desc: 'Верхняя граница канала Боллинджера. Выше неё — цена сильно разогналась вверх (часто фиксируют прибыль).',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }, { k: 'std', lbl: 'Откл.', def: 2 }],
+        defOp: '>',
+        defVal: 0,
+        cross: false,
+    },
+    {
+        key: 'volume',
+        label: 'Объём торгов (Volume)',
+        desc: 'Количество акций, проторгованных за свечу. Сравнивайте со средним объёмом (Vol SMA 20), чтобы отсеивать пустые движения без интереса рынка.',
+        params: [],
+        defOp: '>',
+        defVal: null,
+        cross: true,
+        crossDef: { ind: 'vol_sma', params: { window: 20 } },
+    },
+    {
+        key: 'vol_sma',
+        label: 'Средний объём (Vol SMA)',
+        desc: 'Средний объём торгов за N последних свечей. Используется как база для сравнения с текущим Volume.',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }],
+        defOp: '>',
+        defVal: 0,
+        cross: false,
+    },
+    {
+        key: 'roc',
+        label: 'ROC (изменение цены %)',
+        desc: 'Насколько процентов изменилась цена за последние N свечей. Помогает ловить сильный импульс (например, ROC 10 > 5%).',
+        params: [{ k: 'window', lbl: 'Период', def: 10 }],
+        defOp: '>',
+        defVal: 5,
+        cross: false,
+    },
+    {
+        key: 'cci',
+        label: 'CCI (отклонение цены)',
+        desc: 'Измеряет, насколько цена оторвалась от своего среднего. Ниже −100 — сильное падение (ищут разворот вверх), выше +100 — перегрев.',
+        params: [{ k: 'window', lbl: 'Период', def: 20 }],
+        defOp: '<',
+        defVal: -100,
+        cross: false,
+    },
+    {
+        key: 'adx',
+        label: 'ADX (сила тренда)',
+        desc: 'Не показывает направление, только силу движения. Выше 25 — на рынке выраженный тренд, ниже 20 — боковик (флэт).',
+        params: [{ k: 'window', lbl: 'Период', def: 14 }],
+        defOp: '>',
+        defVal: 25,
+        cross: false,
+    },
+    {
+        key: 'atr',
+        label: 'ATR (волатильность)',
+        desc: 'Средний размах движения цены за одну свечу (в рублях или долларах). Выше — бумага ходит резче.',
+        params: [{ k: 'window', lbl: 'Период', def: 14 }],
+        defOp: '>',
+        defVal: 1,
+        cross: false,
+    },
+    {
+        key: 'macd',
+        label: 'MACD (импульс)',
+        desc: 'Разница между быстрой и медленной EMA. Значение больше 0 означает преобладание восходящего импульса.',
+        params: [{ k: 'fast', lbl: 'Fast', def: 12 }, { k: 'slow', lbl: 'Slow', def: 26 }],
+        defOp: '>',
+        defVal: 0,
+        cross: false,
+    },
+    {
+        key: 'stochastic',
+        label: 'Stochastic (%K)',
+        desc: 'Показывает положение цены внутри недавнего диапазона (0–100). Ниже 20 — перепроданность, выше 80 — перекупленность.',
+        params: [{ k: 'window', lbl: 'Период', def: 14 }],
+        defOp: '<',
+        defVal: 20,
+        cross: false,
+    },
+];
+
+const COMPARE_TARGETS = [
+    { key: 'sma', label: 'SMA', hasStd: false, defW: 200 },
+    { key: 'ema', label: 'EMA', hasStd: false, defW: 50 },
+    { key: 'bb_lower', label: 'BB Lower', hasStd: true, defW: 20 },
+    { key: 'bb_mid', label: 'BB Mid', hasStd: false, defW: 20 },
+    { key: 'bb_upper', label: 'BB Upper', hasStd: true, defW: 20 },
+    { key: 'vol_sma', label: 'Vol SMA', hasStd: false, defW: 20 },
+];
+
+const OPERATORS = [
+    { key: '<', label: 'меньше (<)' },
+    { key: '>', label: 'больше (>)' },
+    { key: 'cross_up', label: 'пересекает вверх' },
+    { key: 'cross_down', label: 'пересекает вниз' },
+    { key: '=', label: 'равно (=)' },
+];
+
+let rules = [];
+let nextId = 1;
+let entryLogic = 'and';
+
+function setEntryLogic(mode) {
+    entryLogic = mode === 'or' ? 'or' : 'and';
+    document.getElementById('logicAndBtn')?.classList.toggle('active', entryLogic === 'and');
+    document.getElementById('logicOrBtn')?.classList.toggle('active', entryLogic === 'or');
+    const titleEl = document.getElementById('entryLogicTitle');
+    if (titleEl) {
+        titleEl.textContent = entryLogic === 'or'
+            ? 'Когда открываем сделку (любое из условий — ИЛИ)'
+            : 'Когда открываем сделку (все условия должны совпасть — И)';
     }
-  })
-  .catch(() => {
-    errorEl.textContent = 'Ошибка соединения';
-    errorEl.classList.remove('d-none');
-    btn.disabled = false;
-    spinner.classList.add('d-none');
-  });
+    updatePreview();
 }
 
-// ════════════════════════════════════════════════════════════════
-// ИНИЦИАЛИЗАЦИЯ
-// ════════════════════════════════════════════════════════════════
-{% if is_edit and conditions_json %}
-const _existingConditions = {{ conditions_json|safe }};
-_existingConditions.forEach(c => {
-  conditions.push({
-    id: nextId(),
-    name: c.name || '',
-    indicator: c.indicator,
-    params: c.params || {},
-    operator: c.operator,
-    value: c.value,
-    is_required: c.is_required,
-    group_id: c.group_id,
-    compare_to_indicator: c.compare_to_indicator,
-    compare_to_params: c.compare_to_params,
-  });
-  if (c.group_id && c.group_id > orGroupCount) orGroupCount = c.group_id;
-});
-{% endif %}
+function indMeta(key) {
+    return INDICATORS.find(i => i.key === key) || INDICATORS[0];
+}
 
-renderBuilder();
-renderIndicatorModal();
+function defaultParams(key) {
+    const out = {};
+    indMeta(key).params.forEach(p => { out[p.k] = p.def; });
+    return out;
+}
+
+function addRule(side, preset = null) {
+    const ind = (preset && preset.indicator) || 'rsi';
+    const meta = indMeta(ind);
+    const isCross = Boolean(preset && preset.compare_to_indicator) || (!preset && meta.cross);
+    rules.push({
+        uid: nextId++,
+        side: side === 'exit' ? 'exit' : 'entry',
+        indicator: ind,
+        params: preset && preset.params ? { ...preset.params } : defaultParams(ind),
+        operator: (preset && preset.operator) || meta.defOp,
+        value: preset && preset.value !== undefined ? preset.value : (isCross ? null : meta.defVal),
+        compare_to_indicator: preset ? (preset.compare_to_indicator || null) : (isCross && meta.crossDef ? meta.crossDef.ind : null),
+        compare_to_params: preset && preset.compare_to_params ? { ...preset.compare_to_params } : (isCross && meta.crossDef ? { ...meta.crossDef.params } : null),
+    });
+    renderRules();
+}
+
+function removeRule(uid) {
+    rules = rules.filter(r => r.uid !== uid);
+    renderRules();
+}
+
+function changeIndicator(uid, newInd) {
+    const r = rules.find(x => x.uid === uid);
+    if (!r) return;
+    const meta = indMeta(newInd);
+    r.indicator = newInd;
+    r.params = defaultParams(newInd);
+    r.operator = meta.defOp;
+    if (meta.cross && meta.crossDef) {
+        r.value = null;
+        r.compare_to_indicator = meta.crossDef.ind;
+        r.compare_to_params = { ...meta.crossDef.params };
+    } else {
+        r.value = meta.defVal;
+        r.compare_to_indicator = null;
+        r.compare_to_params = null;
+    }
+    renderRules();
+}
+
+function changeOperator(uid, op) {
+    const r = rules.find(x => x.uid === uid);
+    if (!r) return;
+    r.operator = op;
+    if (op === '=') {
+        r.compare_to_indicator = null;
+        r.compare_to_params = null;
+        if (r.value === null || r.value === undefined) r.value = indMeta(r.indicator).defVal ?? 0;
+    }
+    renderRules();
+}
+
+function toggleCompareMode(uid, useIndicator) {
+    const r = rules.find(x => x.uid === uid);
+    if (!r) return;
+    if (useIndicator) {
+        if (r.indicator === 'volume') {
+            r.compare_to_indicator = 'vol_sma';
+            r.compare_to_params = { window: 20 };
+        } else if (r.indicator === 'close') {
+            r.compare_to_indicator = 'sma';
+            r.compare_to_params = { window: 200 };
+        } else {
+            r.compare_to_indicator = r.indicator === 'sma' ? 'sma' : 'ema';
+            r.compare_to_params = { window: 50 };
+        }
+        r.value = null;
+    } else {
+        r.compare_to_indicator = null;
+        r.compare_to_params = null;
+        r.value = indMeta(r.indicator).defVal ?? 0;
+    }
+    renderRules();
+}
+
+function fmtRuleText(r) {
+    const pStr = Object.values(r.params || {}).join(',');
+    const left = `${r.indicator.toUpperCase()}${pStr ? `(${pStr})` : ''}`;
+    const opMap = { '<': '<', '>': '>', '=': '=', 'cross_up': 'пересекает вверх', 'cross_down': 'пересекает вниз' };
+    if (r.compare_to_indicator) {
+        const cpStr = Object.values(r.compare_to_params || {}).join(',');
+        return `${left} ${opMap[r.operator] || r.operator} ${r.compare_to_indicator.toUpperCase()}(${cpStr})`;
+    }
+    return `${left} ${opMap[r.operator] || r.operator} ${r.value ?? 0}`;
+}
+
+function updatePreview() {
+    const entry = rules.filter(r => r.side === 'entry').map(fmtRuleText);
+    const exit = rules.filter(r => r.side === 'exit').map(fmtRuleText);
+    const el = document.getElementById('sbPreviewText');
+    if (!entry.length) {
+        el.textContent = 'Добавьте хотя бы одно условие покупки ниже или выберите готовый шаблон.';
+        return;
+    }
+    const joiner = entryLogic === 'or' ? ' <b>ИЛИ</b> ' : ' <b>И</b> ';
+    let text = `<b>Покупаем</b>, когда ${entry.join(joiner)}.`;
+    if (exit.length) {
+        text += ` <b>Продаём</b>, когда ${exit.join(' <b>ИЛИ</b> ')}.`;
+    } else {
+        text += ' Продаём по Stop-Loss / Take-Profit / таймауту (настраиваются в Бэктесте).';
+    }
+    el.innerHTML = text;
+}
+
+function renderRuleList(containerId, side) {
+    const box = document.getElementById(containerId);
+    const list = rules.filter(r => r.side === side);
+    if (!list.length) {
+        box.innerHTML = side === 'entry'
+            ? '<div class="sb-empty">Нет правил покупки. Нажмите «Добавить правило покупки» или выберите шаблон выше.</div>'
+            : '<div class="sb-empty">Правила продажи не заданы — в бэктесте сделка закроется по Stop-Loss, Take-Profit или лимиту баров.</div>';
+        return;
+    }
+
+    box.innerHTML = list.map(r => {
+        const meta = indMeta(r.indicator);
+        const indOpts = INDICATORS.map(i => `<option value="${i.key}" ${i.key === r.indicator ? 'selected' : ''}>${i.label}</option>`).join('');
+        const opOpts = OPERATORS.map(o => `<option value="${o.key}" ${o.key === r.operator ? 'selected' : ''}>${o.label}</option>`).join('');
+        const paramInputs = meta.params.map(p =>
+            `<label class="sb-param-chip"><span>${p.lbl}</span>
+                <input type="number" class="sb-input" value="${r.params[p.k] ?? p.def}"
+                       onchange="updateParam(${r.uid}, '${p.k}', this.value)">
+            </label>`
+        ).join('');
+
+        const canCompareInd = r.operator !== '=';
+        let rhsHtml = '';
+        if (r.compare_to_indicator) {
+            const cmpMeta = COMPARE_TARGETS.find(t => t.key === r.compare_to_indicator) || COMPARE_TARGETS[0];
+            const cmpW = (r.compare_to_params && r.compare_to_params.window) || cmpMeta.defW;
+            const cmpOpts = COMPARE_TARGETS.map(t =>
+                `<option value="${t.key}" ${r.compare_to_indicator === t.key ? 'selected' : ''}>${t.label}</option>`
+            ).join('');
+            const stdInput = cmpMeta.hasStd
+                ? `<label class="sb-param-chip"><span>Откл.</span>
+                     <input type="number" step="0.5" class="sb-input" style="width:60px;" value="${(r.compare_to_params && r.compare_to_params.std) || 2}" onchange="updateCompareStd(${r.uid}, this.value)">
+                   </label>`
+                : '';
+            rhsHtml = `
+                <select class="sb-select" style="min-width:124px;" onchange="updateCompareInd(${r.uid}, this.value)">${cmpOpts}</select>
+                <label class="sb-param-chip"><span>Период</span>
+                    <input type="number" class="sb-input" value="${cmpW}" onchange="updateCompareParam(${r.uid}, this.value)">
+                </label>
+                ${stdInput}
+                <button type="button" class="btn-pill-ghost" style="padding:0.2rem 0.55rem;font-size:0.72rem;" onclick="toggleCompareMode(${r.uid}, false)">к числу</button>`;
+        } else {
+            rhsHtml = `
+                <input type="number" step="0.5" class="sb-input" style="width:88px;" value="${r.value ?? 0}"
+                       onchange="updateValue(${r.uid}, this.value)">
+                ${canCompareInd ? `<button type="button" class="btn-pill-ghost" style="padding:0.2rem 0.55rem;font-size:0.72rem;" onclick="toggleCompareMode(${r.uid}, true)">к индикатору</button>` : ''}`;
+        }
+
+        return `<div class="sb-rule-row">
+            <select class="sb-select" style="min-width:210px;" onchange="changeIndicator(${r.uid}, this.value)">${indOpts}</select>
+            ${paramInputs}
+            <select class="sb-select" style="min-width:168px;" onchange="changeOperator(${r.uid}, this.value)">${opOpts}</select>
+            ${rhsHtml}
+            <button type="button" class="sb-remove-btn" title="Удалить правило" onclick="removeRule(${r.uid})">
+                <i class="bi bi-trash3"></i>
+            </button>
+            <div class="sb-rule-hint">${meta.desc}</div>
+        </div>`;
+    }).join('');
+}
+
+function renderRules() {
+    renderRuleList('entryRulesBox', 'entry');
+    renderRuleList('exitRulesBox', 'exit');
+    updatePreview();
+}
+
+function updateParam(uid, key, val) {
+    const r = rules.find(x => x.uid === uid);
+    if (r) { r.params[key] = parseInt(val, 10) || 1; updatePreview(); }
+}
+
+function updateValue(uid, val) {
+    const r = rules.find(x => x.uid === uid);
+    if (r) { r.value = parseFloat(val); updatePreview(); }
+}
+
+function updateCompareInd(uid, ind) {
+    const r = rules.find(x => x.uid === uid);
+    if (!r) return;
+    r.compare_to_indicator = ind;
+    const meta = COMPARE_TARGETS.find(t => t.key === ind) || COMPARE_TARGETS[0];
+    r.compare_to_params = { window: (r.compare_to_params && r.compare_to_params.window) || meta.defW };
+    if (meta.hasStd) r.compare_to_params.std = 2;
+    renderRules();
+}
+
+function updateCompareParam(uid, val) {
+    const r = rules.find(x => x.uid === uid);
+    if (r) {
+        r.compare_to_params = r.compare_to_params || {};
+        r.compare_to_params.window = parseInt(val, 10) || 50;
+        updatePreview();
+    }
+}
+
+function updateCompareStd(uid, val) {
+    const r = rules.find(x => x.uid === uid);
+    if (r) {
+        r.compare_to_params = r.compare_to_params || {};
+        r.compare_to_params.std = parseFloat(val) || 2;
+        updatePreview();
+    }
+}
+
+function applyTemplate(tpl) {
+    rules = [];
+    if (tpl === 'rsi_trend') {
+        document.getElementById('stratName').value = 'RSI в тренде (Close > SMA 200)';
+        document.getElementById('stratDesc').value = 'Покупаем просадку RSI < 35 только в растущем тренде (выше SMA 200) — отсекает «падающие ножи»';
+        addRule('entry', { indicator: 'close', params: {}, operator: '>', value: null, compare_to_indicator: 'sma', compare_to_params: { window: 200 } });
+        addRule('entry', { indicator: 'rsi', params: { window: 14 }, operator: '<', value: 35 });
+        addRule('exit', { indicator: 'rsi', params: { window: 14 }, operator: '>', value: 70 });
+    } else if (tpl === 'rsi_bounce') {
+        document.getElementById('stratName').value = 'Отскок RSI (35 → 70)';
+        document.getElementById('stratDesc').value = 'Покупаем на перепроданности, продаём на перекупленности';
+        addRule('entry', { indicator: 'rsi', params: { window: 14 }, operator: '<', value: 35 });
+        addRule('exit', { indicator: 'rsi', params: { window: 14 }, operator: '>', value: 70 });
+    } else if (tpl === 'ema_cross') {
+        document.getElementById('stratName').value = 'Золотой крест EMA 20/50';
+        document.getElementById('stratDesc').value = 'Вход при пересечении EMA 20 вверх над EMA 50, выход при обратном пересечении';
+        addRule('entry', { indicator: 'ema', params: { window: 20 }, operator: 'cross_up', value: null, compare_to_indicator: 'ema', compare_to_params: { window: 50 } });
+        addRule('exit', { indicator: 'ema', params: { window: 20 }, operator: 'cross_down', value: null, compare_to_indicator: 'ema', compare_to_params: { window: 50 } });
+    } else if (tpl === 'ema_adx') {
+        document.getElementById('stratName').value = 'Тренд EMA + сила ADX';
+        document.getElementById('stratDesc').value = 'Вход по растущему тренду только когда движение достаточно сильное (ADX > 25)';
+        addRule('entry', { indicator: 'ema', params: { window: 20 }, operator: '>', value: null, compare_to_indicator: 'ema', compare_to_params: { window: 50 } });
+        addRule('entry', { indicator: 'adx', params: { window: 14 }, operator: '>', value: 25 });
+        addRule('exit', { indicator: 'ema', params: { window: 20 }, operator: 'cross_down', value: null, compare_to_indicator: 'ema', compare_to_params: { window: 50 } });
+    } else if (tpl === 'bb_revert') {
+        document.getElementById('stratName').value = 'Возврат по Bollinger (20, 2)';
+        document.getElementById('stratDesc').value = 'Покупаем при пробое нижней границы канала, выходим при возврате к средней';
+        addRule('entry', { indicator: 'close', params: {}, operator: '<', value: null, compare_to_indicator: 'bb_lower', compare_to_params: { window: 20, std: 2 } });
+        addRule('exit', { indicator: 'close', params: {}, operator: '>', value: null, compare_to_indicator: 'bb_mid', compare_to_params: { window: 20 } });
+    } else if (tpl === 'macd_impulse') {
+        document.getElementById('stratName').value = 'Импульс MACD + EMA 50';
+        document.getElementById('stratDesc').value = 'Покупаем восходящий импульс выше EMA 50, продаём на перекупленности';
+        addRule('entry', { indicator: 'macd', params: { fast: 12, slow: 26 }, operator: '>', value: 0 });
+        addRule('entry', { indicator: 'close', params: {}, operator: '>', value: null, compare_to_indicator: 'ema', compare_to_params: { window: 50 } });
+        addRule('exit', { indicator: 'rsi', params: { window: 14 }, operator: '>', value: 72 });
+    }
+}
+
+document.getElementById('saveStratBtn').addEventListener('click', async () => {
+    const errEl = document.getElementById('sbError');
+    errEl.classList.add('d-none');
+
+    const name = document.getElementById('stratName').value.trim();
+    if (!name) {
+        errEl.textContent = 'Укажите название стратегии';
+        errEl.classList.remove('d-none');
+        return;
+    }
+    const entryCount = rules.filter(r => r.side === 'entry').length;
+    if (!entryCount) {
+        errEl.textContent = 'Добавьте хотя бы одно условие покупки';
+        errEl.classList.remove('d-none');
+        return;
+    }
+
+    const payload = {
+        name,
+        description: document.getElementById('stratDesc').value.trim(),
+        is_active: true,
+        conditions: rules.map(r => ({
+            side: r.side,
+            name: '',
+            indicator: r.indicator,
+            params: r.params,
+            operator: r.operator,
+            value: r.compare_to_indicator ? null : r.value,
+            is_required: r.side === 'entry' ? (entryLogic === 'and') : true,
+            group_id: (r.side === 'entry' && entryLogic === 'or') ? 1 : null,
+            compare_to_indicator: r.compare_to_indicator || null,
+            compare_to_params: r.compare_to_params || null,
+        })),
+    };
+
+    const btn = document.getElementById('saveStratBtn');
+    btn.disabled = true;
+    try {
+        const resp = await fetch(SAVE_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+            errEl.textContent = data.error || 'Не удалось сохранить стратегию';
+            errEl.classList.remove('d-none');
+            return;
+        }
+        window.location.href = data.redirect || '/strategies/';
+    } catch (e) {
+        errEl.textContent = 'Ошибка соединения с сервером';
+        errEl.classList.remove('d-none');
+    } finally {
+        btn.disabled = false;
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (EXISTING_CONDITIONS && EXISTING_CONDITIONS.length) {
+        const hasOrEntry = EXISTING_CONDITIONS.some(c => (c.side || 'entry') === 'entry' && c.is_required === false);
+        setEntryLogic(hasOrEntry ? 'or' : 'and');
+        EXISTING_CONDITIONS.forEach(c => addRule(c.side || 'entry', c));
+    } else {
+        setEntryLogic('and');
+        applyTemplate('rsi_bounce');
+    }
+});
 </script>
 {% endblock %}

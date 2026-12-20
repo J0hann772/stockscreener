@@ -1,0 +1,1644 @@
+{% extends "base.html" %}
+{% block title %}Бэктест | StockScreener{% endblock %}
+
+{% block main_class %}container-fluid px-3 px-md-4 px-xxl-5 py-4 bt-fluid-wrap{% endblock %}
+
+{% block extra_css %}
+<style>
+.bt-fluid-wrap {
+    max-width: 1920px;
+    margin: 0 auto;
+}
+
+.bt-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+/* ── Control Bar (custom obsidian styling, zero native chrome) ─────────── */
+.bt-filter-bar {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.65rem;
+}
+
+.bt-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.bt-field-strategy {
+    flex: 1 1 280px;
+    min-width: 240px;
+}
+
+.bt-field-sm {
+    flex: 0 0 112px;
+}
+
+.bt-field-xs {
+    flex: 0 0 88px;
+}
+
+.bt-field-ticker {
+    flex: 0 0 108px;
+}
+
+.bt-field-action {
+    flex: 0 0 auto;
+    margin-left: auto;
+}
+
+@media (max-width: 991.98px) {
+    .bt-field-action {
+        margin-left: 0;
+        flex: 1 1 100%;
+    }
+    .bt-field-action .btn-pill-blue {
+        width: 100%;
+    }
+}
+
+.bt-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-bottom: 0.3rem;
+    display: block;
+    white-space: nowrap;
+}
+
+.bt-input {
+    height: 38px;
+    padding: 0 0.72rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-primary, #f1f5f9);
+    background: #070a10;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    width: 100%;
+    color-scheme: dark;
+}
+
+[data-bs-theme="light"] .bt-input {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.14);
+    color-scheme: light;
+}
+
+.bt-input:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.bt-input:focus {
+    border-color: #1d6ff2;
+    box-shadow: 0 0 0 3px rgba(29, 111, 242, 0.18);
+}
+
+/* Remove ugly white OS number spinner buttons */
+.bt-input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+}
+
+.bt-input[type="number"]::-webkit-outer-spin-button,
+.bt-input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+/* Custom Dropdown (replaces native OS <select> popup) */
+.bt-select-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.bt-select-native {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+}
+
+.bt-select-btn {
+    height: 38px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0 0.72rem;
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-primary, #f1f5f9);
+    background: #070a10;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+[data-bs-theme="light"] .bt-select-btn {
+    background: #f8fafc;
+    color: #0f172a;
+    border-color: rgba(15, 23, 42, 0.14);
+}
+
+.bt-select-btn:hover {
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.bt-select-wrap.open .bt-select-btn,
+.bt-select-btn:focus-visible {
+    outline: none;
+    border-color: #1d6ff2;
+    box-shadow: 0 0 0 3px rgba(29, 111, 242, 0.18);
+}
+
+.bt-select-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bt-select-chevron {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+    flex-shrink: 0;
+    transition: transform 0.16s ease;
+}
+
+.bt-select-wrap.open .bt-select-chevron {
+    transform: rotate(180deg);
+}
+
+.bt-select-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    min-width: 100%;
+    width: max-content;
+    max-width: min(380px, 85vw);
+    max-height: 280px;
+    overflow-y: auto;
+    background: #0d121c;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 12px;
+    padding: 0.35rem;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    z-index: 60;
+    display: none;
+}
+
+[data-bs-theme="light"] .bt-select-menu {
+    background: #ffffff;
+    border-color: rgba(15, 23, 42, 0.12);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+}
+
+.bt-select-wrap.open .bt-select-menu {
+    display: block;
+}
+
+.bt-select-group {
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    padding: 0.45rem 0.6rem 0.25rem;
+}
+
+.bt-select-option {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.48rem 0.65rem;
+    font-size: 0.83rem;
+    font-weight: 500;
+    color: #cbd5e1;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+[data-bs-theme="light"] .bt-select-option {
+    color: #334155;
+}
+
+.bt-select-option:hover {
+    background: rgba(29, 111, 242, 0.14);
+    color: #ffffff;
+}
+
+[data-bs-theme="light"] .bt-select-option:hover {
+    color: #0f172a;
+}
+
+.bt-select-option.active {
+    background: rgba(29, 111, 242, 0.22);
+    color: #60a5fa;
+}
+
+.bt-select-check {
+    font-size: 0.8rem;
+    opacity: 0;
+}
+
+.bt-select-option.active .bt-select-check {
+    opacity: 1;
+}
+
+/* ── Main Chart Cards ──────────────────────────────────────────────────── */
+.bt-chart-card {
+    background: var(--terminal-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.bt-chart-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.015);
+    flex-wrap: wrap;
+}
+
+.bt-ohlc-bar {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    color: #8b949e;
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+}
+
+.bt-layer-toggles {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-wrap: wrap;
+}
+
+.bt-chip-btn {
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.24rem 0.62rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.02);
+    color: #8b949e;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.bt-chip-btn:hover {
+    color: #e2e8f0;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.bt-chip-btn.active {
+    background: rgba(29, 111, 242, 0.16);
+    border-color: rgba(29, 111, 242, 0.45);
+    color: #60a5fa;
+}
+
+.bt-chart-box {
+    width: 100%;
+    height: 490px;
+    position: relative;
+}
+
+.bt-equity-box {
+    width: 100%;
+    height: 230px;
+    position: relative;
+}
+
+.bt-overlay-canvas {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 4;
+}
+
+.bt-chart-hint {
+    font-size: 0.71rem;
+    color: #64748b;
+    padding: 0.45rem 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.bt-swatch {
+    display: inline-block;
+    width: 11px;
+    height: 8px;
+    border-radius: 2px;
+    margin-right: 0.3rem;
+    vertical-align: -1px;
+}
+
+.bt-swatch-win {
+    background: rgba(34, 197, 94, 0.22);
+    border: 1px solid rgba(34, 197, 94, 0.65);
+}
+
+.bt-swatch-loss {
+    background: rgba(239, 68, 68, 0.22);
+    border: 1px solid rgba(239, 68, 68, 0.65);
+}
+
+/* ── Verdict Banner & KPI Grid ─────────────────────────────────────────── */
+.bt-verdict-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+}
+
+.bt-verdict-icon {
+    font-size: 1rem;
+    line-height: 1;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.bt-equity-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.7rem 1rem;
+    border-bottom: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.015);
+}
+
+.bt-equity-head-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.bt-kpi-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    padding: 0.9rem 1rem;
+    height: 100%;
+}
+
+.bt-kpi-lbl {
+    font-size: 0.66rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 0.32rem;
+}
+
+.bt-kpi-val {
+    font-size: 1.4rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+}
+
+.bt-kpi-sub {
+    font-size: 0.73rem;
+    color: var(--text-muted);
+    margin-top: 0.28rem;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Trades Journal ────────────────────────────────────────────────────── */
+.bt-table-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.bt-table-card .table-custom {
+    border: none;
+    border-radius: 0;
+}
+
+.bt-trade-row {
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+}
+
+.bt-trade-row:hover td {
+    background-color: rgba(29, 111, 242, 0.08) !important;
+}
+
+.bt-trade-row.selected td {
+    background-color: rgba(29, 111, 242, 0.15) !important;
+}
+
+.bt-trade-row.selected td:first-child {
+    box-shadow: inset 3px 0 0 #1d6ff2;
+}
+
+.bt-reason-tp {
+    background: var(--bull-soft);
+    color: var(--bull);
+    border: 1px solid rgba(34, 197, 94, 0.28);
+}
+
+.bt-reason-sl {
+    background: var(--bear-soft);
+    color: var(--bear);
+    border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
+.bt-reason-other {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    border: 1px solid var(--card-border);
+}
+
+.bt-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 10, 16, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    backdrop-filter: blur(2px);
+}
+
+.bt-loading-overlay.active {
+    display: flex;
+}
+
+.bt-honest-note {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    text-align: center;
+    margin-top: 1.25rem;
+}
+
+.bt-legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 0.35rem;
+}
+
+.bt-help-icon {
+    color: #64748b;
+    cursor: help;
+    margin-left: 0.2rem;
+    font-size: 0.74rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+
+<div class="bt-page-header">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing:-0.02em;">Бэктест стратегии</h3>
+        <div class="small" style="color:var(--text-muted);">
+            Проверка правил на реальных свечах MOEX и США — с честной ценой входа и учётом комиссии
+        </div>
+    </div>
+    <button type="button" class="btn-pill-ghost" data-bs-toggle="modal" data-bs-target="#tgAlertModal">
+        <i class="bi bi-telegram"></i>Включить алерты в Telegram
+    </button>
+</div>
+
+<!-- ── Compact Custom-Styled Control Bar ─────────────────────────────────── -->
+<form id="backtestForm" class="bt-filter-bar">
+    <div class="bt-field bt-field-strategy">
+        <label class="bt-label" for="btStrategy">Стратегия</label>
+        <div class="bt-select-wrap" data-select="btStrategy">
+            <select id="btStrategy" class="bt-select-native">
+                {% if strategies %}
+                <optgroup label="Мои стратегии">
+                    {% for s in strategies %}
+                    <option value="{{ s.id }}" {% if default_strategy == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </optgroup>
+                {% endif %}
+                <optgroup label="Готовые пресеты">
+                    {% for p in presets %}
+                    <option value="{{ p.id }}" {% if default_strategy == p.id or not default_strategy and not strategies and forloop.first %}selected{% endif %}>{{ p.name }}</option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+            <button type="button" class="bt-select-btn" aria-haspopup="listbox">
+                <span class="bt-select-text">Выберите стратегию</span>
+                <i class="bi bi-chevron-down bt-select-chevron"></i>
+            </button>
+            <div class="bt-select-menu" role="listbox"></div>
+        </div>
+    </div>
+
+    <div class="bt-field bt-field-sm">
+        <label class="bt-label" for="btMarket">Биржа</label>
+        <div class="bt-select-wrap" data-select="btMarket">
+            <select id="btMarket" class="bt-select-native">
+                <option value="MOEX" {% if default_market == 'MOEX' %}selected{% endif %}>MOEX</option>
+                <option value="US" {% if default_market == 'US' %}selected{% endif %}>US</option>
+            </select>
+            <button type="button" class="bt-select-btn" aria-haspopup="listbox">
+                <span class="bt-select-text">{{ default_market }}</span>
+                <i class="bi bi-chevron-down bt-select-chevron"></i>
+            </button>
+            <div class="bt-select-menu" role="listbox"></div>
+        </div>
+    </div>
+
+    <div class="bt-field bt-field-ticker">
+        <label class="bt-label" for="btTicker">Тикер</label>
+        <input id="btTicker" type="text" class="bt-input ticker-symbol"
+               value="{{ default_ticker }}" list="userTickersList" placeholder="SBER" autocomplete="off">
+        <datalist id="userTickersList">
+            {% for sym, mkt in user_tickers %}
+            <option value="{{ sym }}">{{ mkt }}</option>
+            {% endfor %}
+            <option value="SBER">MOEX</option>
+            <option value="LKOH">MOEX</option>
+            <option value="GAZP">MOEX</option>
+            <option value="YDEX">MOEX</option>
+            <option value="T">MOEX</option>
+            <option value="AAPL">US</option>
+            <option value="NVDA">US</option>
+        </datalist>
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btTF" title="Таймфрейм свечей. Индикаторы (например, RSI 14) считаются в барах этого ТФ">ТФ</label>
+        <div class="bt-select-wrap" data-select="btTF">
+            <select id="btTF" class="bt-select-native">
+                <option value="1h">1h</option>
+                <option value="4h">4h</option>
+                <option value="1d" selected>1D</option>
+                <option value="1w">1W</option>
+            </select>
+            <button type="button" class="bt-select-btn" aria-haspopup="listbox">
+                <span class="bt-select-text">1D</span>
+                <i class="bi bi-chevron-down bt-select-chevron"></i>
+            </button>
+            <div class="bt-select-menu" role="listbox"></div>
+        </div>
+    </div>
+
+    <div class="bt-field bt-field-sm">
+        <label class="bt-label" for="btPeriod">Период</label>
+        <div class="bt-select-wrap" data-select="btPeriod">
+            <select id="btPeriod" class="bt-select-native">
+                <option value="1y">1 год</option>
+                <option value="2y">2 года</option>
+                <option value="3y" selected>3 года</option>
+                <option value="5y">5 лет</option>
+            </select>
+            <button type="button" class="bt-select-btn" aria-haspopup="listbox">
+                <span class="bt-select-text">3 года</span>
+                <i class="bi bi-chevron-down bt-select-chevron"></i>
+            </button>
+            <div class="bt-select-menu" role="listbox"></div>
+        </div>
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btTP" title="Закрыть сделку с прибылью при достижении этого процента">Тейк, %</label>
+        <input id="btTP" type="number" step="0.5" min="0" class="bt-input num" value="10">
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btSL" title="Закрыть сделку с ограничением убытка">Стоп, %</label>
+        <input id="btSL" type="number" step="0.5" min="0" class="bt-input num" value="5">
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btTrail" title="Трейлинг-стоп: подтягивается за максимумом цены. 0 = выключен">Трейл., %</label>
+        <input id="btTrail" type="number" step="0.5" min="0" max="50" class="bt-input num" value="0">
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btMaxBars" title="Максимум свечей в сделке, после чего выход по закрытию">Баров</label>
+        <input id="btMaxBars" type="number" step="1" min="1" max="500" class="bt-input num" value="20">
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btComm" title="Комиссия брокера за одну сторону сделки">Ком., %</label>
+        <input id="btComm" type="number" step="0.01" min="0" max="5" class="bt-input num" value="0.05">
+    </div>
+
+    <div class="bt-field bt-field-xs">
+        <label class="bt-label" for="btSlip" title="Проскальзывание на вход и выход (цена исполнения чуть хуже расчётной)">Проск., %</label>
+        <input id="btSlip" type="number" step="0.01" min="0" max="5" class="bt-input num" value="0.05">
+    </div>
+
+    <div class="bt-field bt-field-action">
+        <button type="submit" id="btRunBtn" class="btn-pill-blue" style="height:38px; padding:0 1.35rem;">
+            <i class="bi bi-play-fill"></i>Запустить
+        </button>
+    </div>
+</form>
+
+<div id="btError" class="alert alert-danger d-none" role="alert"></div>
+
+<!-- ── Primary Full-Width Candlestick Chart with Trade Rectangles ────────── -->
+<div class="bt-chart-card mb-3">
+    <div class="bt-chart-head">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="ticker-symbol fw-bold text-white" id="btChartTitle">{{ default_ticker }}</span>
+            <span class="badge badge-market-moex" id="btChartMarketBadge">{{ default_market }}</span>
+            <span class="small" style="color:#64748b;" id="btChartRange">—</span>
+        </div>
+
+        <div class="bt-ohlc-bar" id="btOhlcBar">
+            <span>Наведите на свечу</span>
+        </div>
+
+        <div class="bt-layer-toggles">
+            <button type="button" class="bt-chip-btn active" id="toggleBoxesBtn" title="Показать или скрыть зоны сделок">
+                <i class="bi bi-bounding-box"></i>Сделки
+            </button>
+            <button type="button" class="bt-chip-btn active" id="toggleEmaBtn" title="Показать среднюю EMA 20">EMA 20</button>
+            <button type="button" class="bt-chip-btn active" id="toggleVolBtn" title="Показать объём торгов">Объём</button>
+            <button type="button" class="bt-chip-btn d-none" id="resetFocusBtn" title="Показать весь период и снять выделение">
+                <i class="bi bi-arrows-fullscreen"></i>Весь график
+            </button>
+        </div>
+    </div>
+
+    <div class="bt-chart-box" id="btCandleBox">
+        <canvas class="bt-overlay-canvas" id="btTradeCanvas"></canvas>
+        <div class="bt-loading-overlay" id="btCandleLoader">
+            <div class="spinner-border text-primary" role="status"></div>
+        </div>
+    </div>
+
+    <div class="bt-chart-hint">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <span><span class="bt-swatch bt-swatch-win"></span>Прибыльная сделка</span>
+            <span><span class="bt-swatch bt-swatch-loss"></span>Убыточная сделка</span>
+            <span>Углы прямоугольника: вход (слева) и выход (справа)</span>
+        </div>
+        <span id="btSelectedInfo">Кликните по зоне сделки или строке в журнале, чтобы выделить её</span>
+    </div>
+</div>
+
+<!-- ── Metrics (Left) + Plain-Russian Capital Comparison Chart (Right) ───── -->
+<div class="row g-3 mb-3 align-items-stretch">
+    <div class="col-12 col-xl-7 d-flex flex-column">
+        <div class="bt-verdict-card" id="btVerdictCard">
+            <i class="bi bi-info-circle text-primary bt-verdict-icon"></i>
+            <div id="btVerdictText" style="color:var(--text-muted); min-width:0;">
+                Запустите проверку, чтобы сравнить стратегию с простым удержанием акции.
+            </div>
+        </div>
+
+        <div id="btLowSampleWarn" class="d-none mb-2 px-3 py-2 rounded-3 small"
+             style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            <span id="btLowSampleText">Мало сделок для надёжной статистики — рекомендуется от 20 сделок.</span>
+        </div>
+
+        <div class="row g-2 flex-grow-1">
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">Доходность стратегии</div>
+                    <div class="bt-kpi-val" id="kpiReturn">—</div>
+                    <div class="bt-kpi-sub" id="kpiBuyHold">Просто держать: —</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">Успешных сделок</div>
+                    <div class="bt-kpi-val" id="kpiWinRate">—</div>
+                    <div class="bt-kpi-sub" id="kpiWinLoss">— / —</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">Макс. просадка</div>
+                    <div class="bt-kpi-val negative" id="kpiDrawdown">—</div>
+                    <div class="bt-kpi-sub" id="kpiLossStreak">Серия убытков: —</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">
+                        Profit Factor
+                        <i class="bi bi-question-circle bt-help-icon" title="Отношение суммы всех прибылей к сумме всех убытков. Больше 1.0 — стратегия зарабатывает"></i>
+                    </div>
+                    <div class="bt-kpi-val" id="kpiPF">—</div>
+                    <div class="bt-kpi-sub" id="kpiExp">Ср. сделка: —</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">Всего сделок</div>
+                    <div class="bt-kpi-val" id="kpiTrades">—</div>
+                    <div class="bt-kpi-sub" id="kpiAvgHold">Ср. удержание: —</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4">
+                <div class="bt-kpi-card">
+                    <div class="bt-kpi-lbl">Итог из 100 000</div>
+                    <div class="bt-kpi-val" id="kpiFinal">—</div>
+                    <div class="bt-kpi-sub" id="kpiInitial">Старт: 100 000 ₽</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="bt-chart-card h-100">
+            <div class="bt-equity-head">
+                <div class="bt-equity-head-top">
+                    <div class="fw-semibold small text-white">Как менялись стартовые 100 000</div>
+                    <div class="d-flex align-items-center gap-3 flex-shrink-0" style="font-size:0.72rem;color:#8b949e;">
+                        <span><span class="bt-legend-dot" style="background:#1d6ff2;"></span>Стратегия</span>
+                        <span title="Buy &amp; Hold: купить в начале периода и держать до конца">
+                            <span class="bt-legend-dot" style="background:#64748b;"></span>Купить и держать
+                        </span>
+                    </div>
+                </div>
+                <div style="font-size:0.72rem;color:#64748b;line-height:1.35;">
+                    Синяя линия — по сигналам стратегии. Серая — если просто купить акцию в начале и держать.
+                </div>
+            </div>
+            <div class="bt-equity-box flex-grow-1" id="btEquityBox">
+                <div class="bt-loading-overlay" id="btEquityLoader">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Full-Width Trades Journal ─────────────────────────────────────────── -->
+<div class="bt-table-card">
+    <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom flex-wrap gap-2" style="border-color:var(--card-border) !important;">
+        <div class="fw-semibold">Журнал сделок</div>
+        <div class="small" style="color:var(--text-muted);">Кликните на строку — выделим прямоугольник сделки на графике и сфокусируем вид</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table-custom">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Вход</th>
+                    <th>Выход</th>
+                    <th class="text-end">Цена входа</th>
+                    <th class="text-end">Цена выхода</th>
+                    <th class="text-end">Баров</th>
+                    <th class="text-end">Результат %</th>
+                    <th class="text-end">P&amp;L</th>
+                    <th class="text-end">Причина</th>
+                </tr>
+            </thead>
+            <tbody id="btTradesBody">
+                <tr><td colspan="9" class="text-center py-4" style="color:var(--text-muted);">Нажмите «Запустить», чтобы рассчитать сделки</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="bt-honest-note">
+    Вход по Open следующей свечи · Комиссия и проскальзывание учтены на вход и выход · Без учёта дивидендов · Не является ИИР
+</div>
+
+<!-- ── Fake Door Modal: Telegram Alerts ──────────────────────────────────── -->
+<div class="modal fade" id="tgAlertModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-telegram text-primary me-2"></i>Алерты в Telegram</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small mb-3" style="color:var(--text-muted);">
+                    Мы запускаем автоматический мониторинг стратегий: бот сам напишет в Telegram, когда по акциям MOEX или США сработают ваши условия. Оставьте контакт, чтобы получить доступ первым.
+                </p>
+                <label class="bt-label" for="tgHandleInput">Ваш Telegram</label>
+                <input type="text" id="tgHandleInput" class="bt-input" placeholder="@username">
+                <div id="tgAlertFeedback" class="small mt-2 d-none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-custom" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" id="tgSubmitBtn" class="btn-pill-blue">Записаться</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CSRF_TOKEN = "{{ csrf_token }}";
+const BACKTEST_API = "{% url 'analysis_api_backtest' %}";
+const TG_API = "{% url 'analysis_api_tg_interest' %}";
+
+let candleChart, candleSeries, volSeries, emaSeries;
+let equityChart, equityStratSeries, equityBhSeries;
+let currentCandles = [];
+let dateToIndex = new Map();
+let currentTrades = [];
+let currentCurrency = 'RUB';
+let lastStrategyName = '';
+
+let showTradeBoxes = true;
+let showEma = true;
+let showVol = true;
+let selectedTradeIdx = null;
+let hoveredTradeIdx = null;
+let renderedBoxes = []; // [{ idx, x1, y1, x2, y2, left, top, w, h }]
+let drawRaf = null;
+
+function curSign(c) {
+    return c === 'RUB' ? '₽' : '$';
+}
+
+function fmtMoney(val, cur) {
+    const s = Math.round(val).toLocaleString('ru-RU');
+    return cur === 'RUB' ? `${s} ₽` : `$${s}`;
+}
+
+function fmtPct(val) {
+    const sign = val > 0 ? '+' : '';
+    return `${sign}${Number(val).toFixed(2)}%`;
+}
+
+/* ── Custom Obsidian Dropdowns ─────────────────────────────────────────── */
+function initCustomSelects() {
+    const wraps = document.querySelectorAll('.bt-select-wrap');
+    wraps.forEach(wrap => {
+        const select = wrap.querySelector('.bt-select-native');
+        const btn = wrap.querySelector('.bt-select-btn');
+        const btnText = wrap.querySelector('.bt-select-text');
+        const menu = wrap.querySelector('.bt-select-menu');
+
+        function rebuildMenu() {
+            menu.innerHTML = '';
+            Array.from(select.children).forEach(child => {
+                if (child.tagName === 'OPTGROUP') {
+                    const g = document.createElement('div');
+                    g.className = 'bt-select-group';
+                    g.textContent = child.label;
+                    menu.appendChild(g);
+                    Array.from(child.children).forEach(opt => appendOption(opt));
+                } else if (child.tagName === 'OPTION') {
+                    appendOption(child);
+                }
+            });
+            syncLabel();
+        }
+
+        function appendOption(opt) {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'bt-select-option' + (opt.value === select.value ? ' active' : '');
+            item.dataset.value = opt.value;
+            item.innerHTML = `<span>${opt.textContent}</span><i class="bi bi-check2 bt-select-check"></i>`;
+            item.addEventListener('click', () => {
+                select.value = opt.value;
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                menu.querySelectorAll('.bt-select-option').forEach(el => {
+                    el.classList.toggle('active', el.dataset.value === select.value);
+                });
+                syncLabel();
+                wrap.classList.remove('open');
+            });
+            menu.appendChild(item);
+        }
+
+        function syncLabel() {
+            const activeOpt = select.options[select.selectedIndex];
+            btnText.textContent = activeOpt ? activeOpt.textContent : '—';
+        }
+
+        btn.addEventListener('click', e => {
+            e.stopPropagation();
+            const isOpen = wrap.classList.contains('open');
+            document.querySelectorAll('.bt-select-wrap.open').forEach(w => w.classList.remove('open'));
+            if (!isOpen) wrap.classList.add('open');
+        });
+
+        select.addEventListener('change', () => {
+            syncLabel();
+            menu.querySelectorAll('.bt-select-option').forEach(el => {
+                el.classList.toggle('active', el.dataset.value === select.value);
+            });
+        });
+
+        rebuildMenu();
+    });
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.bt-select-wrap.open').forEach(w => w.classList.remove('open'));
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.bt-select-wrap.open').forEach(w => w.classList.remove('open'));
+        }
+    });
+}
+
+/* ── Trade Rectangle Canvas Overlay ────────────────────────────────────── */
+function timeToX(timeStr) {
+    if (!candleChart || !timeStr) return null;
+    const direct = candleChart.timeScale().timeToCoordinate(timeStr);
+    if (direct !== null && direct !== undefined && Number.isFinite(direct)) {
+        return direct;
+    }
+    const idx = dateToIndex.get(timeStr);
+    if (idx === undefined) return null;
+    const logical = candleChart.timeScale().logicalToCoordinate(idx);
+    return (logical !== null && logical !== undefined && Number.isFinite(logical)) ? logical : null;
+}
+
+function scheduleDrawBoxes() {
+    if (drawRaf) return;
+    drawRaf = requestAnimationFrame(() => {
+        drawRaf = null;
+        drawTradeBoxes();
+    });
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+}
+
+function drawTradeBoxes() {
+    const canvas = document.getElementById('btTradeCanvas');
+    const container = document.getElementById('btCandleBox');
+    if (!canvas || !container || !candleChart || !candleSeries) return;
+
+    const width = container.clientWidth;
+    const height = container.clientHeight;
+    const dpr = window.devicePixelRatio || 1;
+
+    if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+    }
+
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    renderedBoxes = [];
+
+    if (!showTradeBoxes || !currentTrades.length) return;
+
+    // Exclude right price axis & bottom time axis from drawing area
+    const plotW = Math.max(0, width - candleChart.priceScale('right').width());
+    const plotH = Math.max(0, height - candleChart.timeScale().height());
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, plotW, plotH);
+    ctx.clip();
+
+    const hasSelection = selectedTradeIdx !== null;
+    const activeDrawQueue = [];
+
+    currentTrades.forEach((t, idx) => {
+        const x1 = timeToX(t.entry_time);
+        const x2 = timeToX(t.exit_time);
+        const y1 = candleSeries.priceToCoordinate(t.entry_price);
+        const y2 = candleSeries.priceToCoordinate(t.exit_price);
+
+        if (x1 === null || x2 === null || y1 === null || y2 === null) return;
+        if (Math.max(x1, x2) < -10 || Math.min(x1, x2) > plotW + 10) return;
+
+        let left = Math.min(x1, x2);
+        let right = Math.max(x1, x2);
+        if (right - left < 6) {
+            const cx = (left + right) / 2;
+            left = cx - 3;
+            right = cx + 3;
+        }
+
+        let top = Math.min(y1, y2);
+        let bottom = Math.max(y1, y2);
+        if (bottom - top < 4) {
+            const cy = (top + bottom) / 2;
+            top = cy - 2;
+            bottom = cy + 2;
+        }
+
+        const w = right - left;
+        const h = bottom - top;
+        const isWin = t.return_pct >= 0;
+        const isSelected = idx === selectedTradeIdx;
+        const isHovered = idx === hoveredTradeIdx;
+
+        renderedBoxes.push({ idx, x1, y1, x2, y2, left, top, w, h, trade: t });
+
+        if (isSelected || isHovered) {
+            activeDrawQueue.push({ idx, t, x1, y1, x2, y2, left, top, w, h, isWin, isSelected, isHovered });
+            return;
+        }
+
+        // Unselected translucent trade rectangle (very calm when another is selected)
+        const fillAlpha = hasSelection ? 0.055 : 0.13;
+        const strokeAlpha = hasSelection ? 0.12 : 0.28;
+        ctx.fillStyle = isWin ? `rgba(34, 197, 94, ${fillAlpha})` : `rgba(239, 68, 68, ${fillAlpha})`;
+        ctx.strokeStyle = isWin ? `rgba(34, 197, 94, ${strokeAlpha})` : `rgba(239, 68, 68, ${strokeAlpha})`;
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, left, top, w, h, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Small white dots marking exact entry & exit price corners
+        const dotAlpha = hasSelection ? 0.35 : 0.85;
+        [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(248, 250, 252, ${dotAlpha})`;
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = `rgba(7, 10, 16, ${dotAlpha})`;
+            ctx.stroke();
+        });
+    });
+
+    // Draw hovered / selected on top with crisp non-intrusive border & corner dots
+    activeDrawQueue.forEach(item => {
+        const { idx, t, x1, y1, x2, y2, left, top, w, h, isWin, isSelected } = item;
+        const base = isWin ? '34, 197, 94' : '239, 68, 68';
+        ctx.fillStyle = `rgba(${base}, ${isSelected ? 0.19 : 0.17})`;
+        ctx.strokeStyle = `rgba(${base}, ${isSelected ? 0.85 : 0.58})`;
+        ctx.lineWidth = isSelected ? 1.5 : 1.15;
+
+        drawRoundedRect(ctx, left, top, w, h, 3);
+        ctx.fill();
+        ctx.stroke();
+
+        // Crisp white anchor dots at exact entry (x1, y1) and exit (x2, y2) corners
+        [[x1, y1], [x2, y2]].forEach(([px, py]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, isSelected ? 3.5 : 3, 0, Math.PI * 2);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fill();
+            ctx.lineWidth = 1.4;
+            ctx.strokeStyle = isSelected ? `rgba(${base}, 0.95)` : 'rgba(7, 10, 16, 0.9)';
+            ctx.stroke();
+        });
+
+        // Single compact pill label for hovered/selected trade only
+        const reasonShort = t.exit_reason === 'take_profit'
+            ? 'TP'
+            : (t.exit_reason === 'stop_loss' ? 'SL' : (t.exit_reason === 'trailing_stop' ? 'TSL' : 'Выход'));
+        const label = `#${idx + 1} · ${fmtPct(t.return_pct)} · ${reasonShort} · ${t.hold_bars} бар.`;
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        const textW = ctx.measureText(label).width;
+        const pillW = textW + 14;
+        const pillH = 22;
+        let pillX = Math.max(8, Math.min(plotW - pillW - 8, left + w / 2 - pillW / 2));
+        let pillY = top - pillH - 7;
+        if (pillY < 6) pillY = Math.min(plotH - pillH - 6, top + h + 7);
+
+        ctx.fillStyle = 'rgba(7, 10, 16, 0.92)';
+        ctx.strokeStyle = `rgba(${base}, 0.55)`;
+        ctx.lineWidth = 1;
+        drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isWin ? '#4ade80' : '#f87171';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pillX + 7, pillY + pillH / 2 + 0.5);
+    });
+
+    ctx.restore();
+}
+
+function findTradeAtPoint(x, y) {
+    // Prefer smallest rectangle when trades overlap
+    let hit = null;
+    let bestArea = Infinity;
+    for (const b of renderedBoxes) {
+        if (x >= b.left - 3 && x <= b.left + b.w + 3 && y >= b.top - 3 && y <= b.top + b.h + 3) {
+            const area = Math.max(1, b.w * b.h);
+            if (area < bestArea) {
+                bestArea = area;
+                hit = b.idx;
+            }
+        }
+    }
+    return hit;
+}
+
+function fmtChartTime(t) {
+    if (typeof t === 'number') {
+        const d = new Date(t * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+    }
+    return String(t);
+}
+
+function updateSelectedUI() {
+    document.querySelectorAll('.bt-trade-row').forEach((row, i) => {
+        row.classList.toggle('selected', i === selectedTradeIdx);
+    });
+    const resetBtn = document.getElementById('resetFocusBtn');
+    const infoEl = document.getElementById('btSelectedInfo');
+
+    if (selectedTradeIdx === null || !currentTrades[selectedTradeIdx]) {
+        resetBtn.classList.add('d-none');
+        infoEl.textContent = 'Кликните по зоне сделки или строке в журнале, чтобы выделить её';
+        return;
+    }
+
+    const t = currentTrades[selectedTradeIdx];
+    const cs = curSign(currentCurrency);
+    resetBtn.classList.remove('d-none');
+    const eLbl = t.entry_label || fmtChartTime(t.entry_time);
+    const xLbl = t.exit_label || fmtChartTime(t.exit_time);
+    infoEl.innerHTML =
+        `Сделка <b>#${selectedTradeIdx + 1}</b>: ${eLbl} (${t.entry_price.toFixed(2)} ${cs}) → ` +
+        `${xLbl} (${t.exit_price.toFixed(2)} ${cs}) · ` +
+        `<span class="${t.return_pct >= 0 ? 'positive' : 'negative'} fw-semibold">${fmtPct(t.return_pct)}</span>`;
+}
+
+function selectTrade(idx, shouldZoom = true) {
+    if (selectedTradeIdx === idx) {
+        selectedTradeIdx = null;
+        updateSelectedUI();
+        scheduleDrawBoxes();
+        return;
+    }
+    const t = currentTrades[idx];
+    if (!t) return;
+    selectedTradeIdx = idx;
+    updateSelectedUI();
+
+    if (shouldZoom) {
+        if (typeof t.entry_time === 'number' && typeof t.exit_time === 'number') {
+            const pad = Math.max(86400, (t.exit_time - t.entry_time) * 1.4);
+            candleChart.timeScale().setVisibleRange({
+                from: t.entry_time - pad,
+                to: t.exit_time + pad,
+            });
+        } else {
+            const fromD = new Date(t.entry_time);
+            fromD.setDate(fromD.getDate() - 28);
+            const toD = new Date(t.exit_time);
+            toD.setDate(toD.getDate() + 28);
+            candleChart.timeScale().setVisibleRange({
+                from: fromD.toISOString().slice(0, 10),
+                to: toD.toISOString().slice(0, 10),
+            });
+        }
+        document.getElementById('btCandleBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    scheduleDrawBoxes();
+}
+
+/* ── Charts Initialization ─────────────────────────────────────────────── */
+function initCharts() {
+    const candleEl = document.getElementById('btCandleBox');
+    candleChart = LightweightCharts.createChart(candleEl, {
+        width: candleEl.clientWidth || 900,
+        height: 490,
+        layout: { background: { type: 'solid', color: '#070a10' }, textColor: '#8b949e' },
+        grid: {
+            vertLines: { color: 'rgba(148, 163, 184, 0.06)' },
+            horzLines: { color: 'rgba(148, 163, 184, 0.06)' },
+        },
+        crosshair: { mode: LightweightCharts.CrosshairMode.Normal },
+        rightPriceScale: { borderColor: 'rgba(148, 163, 184, 0.14)' },
+        timeScale: { borderColor: 'rgba(148, 163, 184, 0.14)', timeVisible: false },
+    });
+
+    candleSeries = candleChart.addCandlestickSeries({
+        upColor: '#22c55e',
+        downColor: '#ef4444',
+        borderUpColor: '#22c55e',
+        borderDownColor: '#ef4444',
+        wickUpColor: '#22c55e',
+        wickDownColor: '#ef4444',
+    });
+
+    volSeries = candleChart.addHistogramSeries({
+        priceFormat: { type: 'volume' },
+        priceScaleId: 'vol',
+    });
+    candleChart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
+
+    emaSeries = candleChart.addLineSeries({
+        color: '#1d6ff2',
+        lineWidth: 1.6,
+        priceLineVisible: false,
+        lastValueVisible: false,
+    });
+
+    candleChart.timeScale().subscribeVisibleLogicalRangeChange(scheduleDrawBoxes);
+
+    candleChart.subscribeCrosshairMove(param => {
+        const bar = document.getElementById('btOhlcBar');
+        if (param.time && param.seriesData) {
+            const d = param.seriesData.get(candleSeries);
+            if (d) {
+                const cls = d.close >= d.open ? 'positive' : 'negative';
+                bar.innerHTML =
+                    `<span>${fmtChartTime(param.time)}</span>` +
+                    `<span>O <span class="${cls}">${d.open.toFixed(2)}</span></span>` +
+                    `<span>H <span class="${cls}">${d.high.toFixed(2)}</span></span>` +
+                    `<span>L <span class="${cls}">${d.low.toFixed(2)}</span></span>` +
+                    `<span>C <span class="${cls}">${d.close.toFixed(2)}</span></span>`;
+            }
+        }
+        if (param.point && showTradeBoxes) {
+            const hit = findTradeAtPoint(param.point.x, param.point.y);
+            if (hit !== hoveredTradeIdx) {
+                hoveredTradeIdx = hit;
+                candleEl.style.cursor = hit !== null ? 'pointer' : '';
+                scheduleDrawBoxes();
+            }
+        } else if (hoveredTradeIdx !== null) {
+            hoveredTradeIdx = null;
+            candleEl.style.cursor = '';
+            scheduleDrawBoxes();
+        }
+        scheduleDrawBoxes();
+    });
+
+    candleChart.subscribeClick(param => {
+        if (!showTradeBoxes || !param.point) return;
+        const hit = findTradeAtPoint(param.point.x, param.point.y);
+        if (hit !== null) {
+            selectTrade(hit, false);
+        } else if (selectedTradeIdx !== null) {
+            selectedTradeIdx = null;
+            updateSelectedUI();
+            scheduleDrawBoxes();
+        }
+    });
+
+    // Keep trade rectangles synced while dragging price scale vertically
+    candleEl.addEventListener('wheel', scheduleDrawBoxes, { passive: true });
+    candleEl.addEventListener('pointermove', scheduleDrawBoxes, { passive: true });
+
+    const equityEl = document.getElementById('btEquityBox');
+    equityChart = LightweightCharts.createChart(equityEl, {
+        width: equityEl.clientWidth || 420,
+        height: 230,
+        layout: { background: { type: 'solid', color: '#070a10' }, textColor: '#8b949e' },
+        grid: {
+            vertLines: { color: 'rgba(148, 163, 184, 0.05)' },
+            horzLines: { color: 'rgba(148, 163, 184, 0.05)' },
+        },
+        rightPriceScale: { borderColor: 'rgba(148, 163, 184, 0.14)' },
+        timeScale: { borderColor: 'rgba(148, 163, 184, 0.14)', timeVisible: false },
+    });
+
+    equityStratSeries = equityChart.addAreaSeries({
+        lineColor: '#1d6ff2',
+        topColor: 'rgba(29, 111, 242, 0.25)',
+        bottomColor: 'rgba(29, 111, 242, 0.02)',
+        lineWidth: 2,
+    });
+
+    equityBhSeries = equityChart.addLineSeries({
+        color: '#64748b',
+        lineWidth: 1.5,
+        lineStyle: LightweightCharts.LineStyle.Dashed,
+        priceLineVisible: false,
+    });
+
+    new ResizeObserver(entries => {
+        for (const e of entries) {
+            candleChart.applyOptions({ width: e.contentRect.width });
+            scheduleDrawBoxes();
+        }
+    }).observe(candleEl);
+
+    new ResizeObserver(entries => {
+        for (const e of entries) {
+            equityChart.applyOptions({ width: e.contentRect.width });
+        }
+    }).observe(equityEl);
+}
+
+function setLoading(on) {
+    document.getElementById('btCandleLoader').classList.toggle('active', on);
+    document.getElementById('btEquityLoader').classList.toggle('active', on);
+    document.getElementById('btRunBtn').disabled = on;
+}
+
+function renderResult(data) {
+    currentCurrency = data.currency || 'RUB';
+    currentCandles = data.candles || [];
+    dateToIndex = new Map();
+    currentCandles.forEach((c, i) => dateToIndex.set(c.time, i));
+
+    currentTrades = data.trades || [];
+    lastStrategyName = data.strategy_name || '';
+    selectedTradeIdx = null;
+    hoveredTradeIdx = null;
+
+    document.getElementById('btChartTitle').textContent = data.ticker;
+    const badge = document.getElementById('btChartMarketBadge');
+    badge.textContent = data.market;
+    badge.className = `badge ${data.market === 'MOEX' ? 'badge-market-moex' : 'badge-market-us'}`;
+    const isIntraday = Boolean(data.is_intraday);
+    candleChart.timeScale().applyOptions({ timeVisible: isIntraday, secondsVisible: false });
+    equityChart.timeScale().applyOptions({ timeVisible: isIntraday, secondsVisible: false });
+
+    // Синхронизируем период, если сервер ограничил его для внутридневного ТФ
+    if (data.period) {
+        const pSel = document.getElementById('btPeriod');
+        if (pSel && pSel.value !== data.period) {
+            pSel.value = data.period;
+            pSel.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+    }
+
+    document.getElementById('btChartRange').textContent = `${(data.tf || '1d').toUpperCase()} · ${data.from_date} → ${data.to_date} (${data.bars_count} баров)`;
+
+    candleSeries.setData(currentCandles);
+    volSeries.setData(data.volume || []);
+    emaSeries.setData(data.ema20 || []);
+    candleSeries.setMarkers([]); // Clean chart: trades shown as translucent rectangles
+    candleChart.timeScale().fitContent();
+
+    const eq = data.equity_curve || [];
+    equityStratSeries.setData(eq.map(p => ({ time: p.time, value: p.strategy })));
+    equityBhSeries.setData(eq.map(p => ({ time: p.time, value: p.buy_hold })));
+    equityChart.timeScale().fitContent();
+
+    const m = data.metrics;
+    const retEl = document.getElementById('kpiReturn');
+    retEl.textContent = fmtPct(m.total_return_pct);
+    retEl.className = `bt-kpi-val ${m.total_return_pct >= 0 ? 'positive' : 'negative'}`;
+    document.getElementById('kpiBuyHold').textContent = `Просто держать: ${fmtPct(m.buy_and_hold_pct)}`;
+
+    document.getElementById('kpiWinRate').textContent = `${m.win_rate_pct.toFixed(1)}%`;
+    document.getElementById('kpiWinLoss').textContent = `${m.wins_count} прибыл. / ${m.losses_count} убыт.`;
+    document.getElementById('kpiDrawdown').textContent = `${m.max_drawdown_pct.toFixed(2)}%`;
+    document.getElementById('kpiLossStreak').textContent = `Серия убытков: ${m.max_loss_streak ?? 0} подряд`;
+
+    const pfEl = document.getElementById('kpiPF');
+    pfEl.textContent = Number(m.profit_factor).toFixed(2);
+    pfEl.className = `bt-kpi-val ${m.profit_factor >= 1 ? 'positive' : 'negative'}`;
+    const rr = Number(m.risk_reward_ratio || 0).toFixed(2);
+    const aw = Number(m.avg_win_pct || 0).toFixed(2);
+    const al = Number(m.avg_loss_pct || 0).toFixed(2);
+    document.getElementById('kpiExp').textContent = `R/R: ${rr} · Ср.: +${aw}% / ${al}%`;
+
+    const lowWarn = document.getElementById('btLowSampleWarn');
+    if (lowWarn) {
+        const isLow = Boolean(m.low_sample_warning || m.trades_count < 20);
+        lowWarn.classList.toggle('d-none', !isLow);
+        if (isLow) {
+            document.getElementById('btLowSampleText').textContent =
+                `Мало сделок (${m.trades_count}) для надёжной статистики — рекомендуется от 20 сделок или больший период/другой ТФ.`;
+        }
+    }
+
+    document.getElementById('kpiTrades').textContent = m.trades_count;
+    document.getElementById('kpiAvgHold').textContent = `Ср. удержание: ${m.avg_hold_bars} бар.`;
+    document.getElementById('kpiFinal').textContent = fmtMoney(m.final_capital, currentCurrency);
+    document.getElementById('kpiInitial').textContent = `Старт: ${fmtMoney(m.initial_capital, currentCurrency)}`;
+
+    // Plain-Russian verdict comparing strategy vs holding
+    const diff = m.total_return_pct - m.buy_and_hold_pct;
+    const verdictEl = document.getElementById('btVerdictText');
+    const verdictCard = document.getElementById('btVerdictCard');
+    if (diff >= 0) {
+        verdictCard.style.borderColor = 'rgba(34, 197, 94, 0.3)';
+        verdictEl.innerHTML =
+            `<strong class="positive">Стратегия обогнала простое удержание на +${diff.toFixed(2)}%</strong> — ` +
+            `вместо ${fmtPct(m.buy_and_hold_pct)} («купить ${data.ticker} и держать») получилось <b>${fmtPct(m.total_return_pct)}</b>.`;
+    } else {
+        verdictCard.style.borderColor = 'rgba(239, 68, 68, 0.28)';
+        verdictEl.innerHTML =
+            `<strong class="negative">Стратегия отстала от простого удержания на ${Math.abs(diff).toFixed(2)}%</strong> — ` +
+            `если бы просто купили ${data.ticker} и держали, было бы <b>${fmtPct(m.buy_and_hold_pct)}</b>, а по сигналам вышло ${fmtPct(m.total_return_pct)}.`;
+    }
+
+    updateSelectedUI();
+    requestAnimationFrame(() => requestAnimationFrame(drawTradeBoxes));
+
+    const tbody = document.getElementById('btTradesBody');
+    if (!currentTrades.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4" style="color:var(--text-muted);">За выбранный период сигналов не найдено</td></tr>';
+        return;
+    }
+
+    const cs = curSign(currentCurrency);
+    tbody.innerHTML = currentTrades.map((t, i) => {
+        const cls = t.return_pct >= 0 ? 'positive' : 'negative';
+        const rCls = t.exit_reason === 'take_profit'
+            ? 'bt-reason-tp'
+            : (t.exit_reason === 'stop_loss' ? 'bt-reason-sl' : 'bt-reason-other');
+        const pnlStr = t.pnl >= 0
+            ? `+${Math.round(t.pnl).toLocaleString('ru-RU')} ${cs}`
+            : `${Math.round(t.pnl).toLocaleString('ru-RU')} ${cs}`;
+        return `<tr class="bt-trade-row" onclick="selectTrade(${i}, true)">
+            <td style="color:var(--text-muted);">${i + 1}</td>
+            <td class="num">${t.entry_label || fmtChartTime(t.entry_time)}</td>
+            <td class="num">${t.exit_label || fmtChartTime(t.exit_time)}</td>
+            <td class="text-end num">${t.entry_price.toFixed(2)} ${cs}</td>
+            <td class="text-end num">${t.exit_price.toFixed(2)} ${cs}</td>
+            <td class="text-end num">${t.hold_bars}</td>
+            <td class="text-end num fw-semibold ${cls}">${fmtPct(t.return_pct)}</td>
+            <td class="text-end num ${cls}">${pnlStr}</td>
+            <td class="text-end"><span class="badge ${rCls}">${t.exit_reason_label}</span></td>
+        </tr>`;
+    }).join('');
+}
+
+async function runBacktest() {
+    const errEl = document.getElementById('btError');
+    errEl.classList.add('d-none');
+
+    const payload = {
+        strategy_id: document.getElementById('btStrategy').value,
+        market: document.getElementById('btMarket').value,
+        ticker: document.getElementById('btTicker').value.trim().toUpperCase(),
+        period: document.getElementById('btPeriod').value,
+        tf: document.getElementById('btTF').value,
+        take_profit_pct: parseFloat(document.getElementById('btTP').value || '10'),
+        stop_loss_pct: parseFloat(document.getElementById('btSL').value || '5'),
+        trailing_stop_pct: parseFloat(document.getElementById('btTrail').value || '0'),
+        max_hold_bars: parseInt(document.getElementById('btMaxBars').value || '20', 10),
+        commission_pct: parseFloat(document.getElementById('btComm').value || '0.05'),
+        slippage_pct: parseFloat(document.getElementById('btSlip').value || '0.05'),
+        initial_capital: 100000,
+    };
+
+    if (!payload.ticker) {
+        errEl.textContent = 'Укажите тикер';
+        errEl.classList.remove('d-none');
+        return;
+    }
+
+    setLoading(true);
+    try {
+        const resp = await fetch(BACKTEST_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.success) {
+            errEl.textContent = data.error || 'Не удалось выполнить бэктест';
+            errEl.classList.remove('d-none');
+            return;
+        }
+        renderResult(data);
+    } catch (e) {
+        errEl.textContent = 'Ошибка соединения с сервером';
+        errEl.classList.remove('d-none');
+    } finally {
+        setLoading(false);
+    }
+}
+
+document.getElementById('toggleBoxesBtn').addEventListener('click', function () {
+    showTradeBoxes = !showTradeBoxes;
+    this.classList.toggle('active', showTradeBoxes);
+    scheduleDrawBoxes();
+});
+
+document.getElementById('toggleEmaBtn').addEventListener('click', function () {
+    showEma = !showEma;
+    this.classList.toggle('active', showEma);
+    emaSeries.applyOptions({ visible: showEma });
+});
+
+document.getElementById('toggleVolBtn').addEventListener('click', function () {
+    showVol = !showVol;
+    this.classList.toggle('active', showVol);
+    volSeries.applyOptions({ visible: showVol });
+});
+
+document.getElementById('resetFocusBtn').addEventListener('click', () => {
+    selectedTradeIdx = null;
+    updateSelectedUI();
+    candleChart.timeScale().fitContent();
+    scheduleDrawBoxes();
+});
+
+document.getElementById('backtestForm').addEventListener('submit', e => {
+    e.preventDefault();
+    runBacktest();
+});
+
+document.getElementById('tgSubmitBtn').addEventListener('click', async () => {
+    const handle = document.getElementById('tgHandleInput').value.trim();
+    const fb = document.getElementById('tgAlertFeedback');
+    fb.classList.add('d-none');
+    try {
+        const resp = await fetch(TG_API, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({
+                telegram_handle: handle,
+                strategy_name: lastStrategyName,
+                ticker: document.getElementById('btTicker').value.trim().toUpperCase(),
+                market: document.getElementById('btMarket').value,
+            }),
+        });
+        const data = await resp.json();
+        fb.textContent = data.message || data.error || 'Ошибка';
+        fb.className = `small mt-2 ${data.success ? 'positive' : 'negative'}`;
+        if (data.success) {
+            document.getElementById('tgHandleInput').value = '';
+            setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('tgAlertModal'))?.hide();
+            }, 1400);
+        }
+    } catch (e) {
+        fb.textContent = 'Ошибка соединения';
+        fb.className = 'small mt-2 negative';
+    }
+});
+
+document.getElementById('btTF').addEventListener('change', function () {
+    const pSel = document.getElementById('btPeriod');
+    if (this.value === '1h' && pSel.value !== '1y') {
+        pSel.value = '1y';
+        pSel.dispatchEvent(new Event('change', { bubbles: true }));
+    } else if (this.value === '4h' && (pSel.value === '3y' || pSel.value === '5y')) {
+        pSel.value = '2y';
+        pSel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+    initCustomSelects();
+    initCharts();
+    runBacktest();
+});
+</script>
+{% endblock %}

@@ -1,32 +1,32 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}{{ symbol }} | MarketView{% endblock %}
+{% block title %}{{ symbol }} | StockScreener{% endblock %}
 
 {% block extra_css %}
 <style>
-.stock-header{padding:1.5rem 0 1rem;border-bottom:1px solid var(--bs-border-color);}
-.stock-price{font-size:2.2rem;font-weight:700;}
-.chart-container{position:relative;height:500px;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:16px;overflow:hidden;margin:1rem 0;}
+.stock-header{padding:1.25rem 0 1rem;border-bottom:1px solid var(--card-border);}
+.stock-price{font-size:2.1rem;font-weight:700;font-variant-numeric:tabular-nums;}
+.chart-container{position:relative;height:500px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;overflow:hidden;margin:1rem 0;}
 #main-chart{height:100%;}
-.indicator-panel{background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:16px;padding:1rem;margin-bottom:1rem;}
-.indicator-panel h6{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:var(--bs-secondary-color);margin-bottom:.75rem;}
-.ind-btn{border-radius:20px;padding:3px 12px;font-size:.8rem;font-weight:600;border:1px solid var(--bs-border-color);background:transparent;color:var(--bs-body-color);cursor:pointer;transition:all .15s;}
-.ind-btn.active{background:#0f172a;color:#fff !important;border-color:#0f172a;}
-[data-bs-theme="dark"] .ind-btn.active{background:#f8fafc;color:#0f172a !important;}
-.period-btn{border-radius:8px;padding:3px 10px;font-size:.8rem;border:1px solid var(--bs-border-color);background:transparent;color:var(--bs-secondary-color);cursor:pointer;}
-.period-btn.active{background:var(--bs-secondary-bg);color:var(--bs-body-color);font-weight:600;}
-.sub-chart-container{height:140px;background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:12px;overflow:hidden;margin-bottom:.5rem;}
-.info-section{background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:16px;padding:1.5rem;margin-bottom:1rem;}
-.info-section h5{font-size:.85rem;text-transform:uppercase;letter-spacing:.07em;color:var(--bs-secondary-color);margin-bottom:1rem;border-bottom:1px solid var(--bs-border-color);padding-bottom:.5rem;}
-.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.75rem;}
-.info-item .label{font-size:.72rem;color:var(--bs-secondary-color);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
-.info-item .value{font-weight:600;font-size:.9rem;margin-top:2px;}
-.strategy-result{background:var(--bs-body-bg);border:1px solid var(--bs-border-color);border-radius:16px;padding:1.5rem;margin-top:1rem;}
-.cond-row{display:flex;align-items:center;gap:.75rem;padding:.5rem 0;border-bottom:1px solid var(--bs-border-color);}
+.indicator-panel{background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;padding:1rem 1.25rem;margin-bottom:1rem;}
+.indicator-panel h6{font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:.75rem;}
+.ind-btn{border-radius:8px;padding:4px 12px;font-size:.8rem;font-weight:600;border:1px solid var(--card-border);background:transparent;color:var(--text-color);cursor:pointer;transition:all .15s;}
+.ind-btn.active{background:var(--accent);color:#fff !important;border-color:var(--accent);}
+.period-btn{border-radius:8px;padding:4px 10px;font-size:.8rem;border:1px solid var(--card-border);background:transparent;color:var(--text-muted);cursor:pointer;transition:all .15s;}
+.period-btn:hover{color:var(--text-color);border-color:var(--accent);}
+.period-btn.active{background:var(--surface-2);color:var(--text-color);border-color:var(--accent);font-weight:600;}
+.sub-chart-container{height:140px;background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;overflow:hidden;margin-bottom:.5rem;}
+.info-section{background:var(--card-bg);border:1px solid var(--card-border);border-radius:14px;padding:1.25rem 1.5rem;margin-bottom:1rem;}
+.info-section h5{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--text-muted);margin-bottom:1rem;border-bottom:1px solid var(--card-border);padding-bottom:.5rem;}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:.85rem;}
+.info-item .label{font-size:.7rem;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.info-item .value{font-weight:600;font-size:.95rem;margin-top:2px;font-variant-numeric:tabular-nums;}
+.strategy-result{background:var(--surface-2);border:1px solid var(--card-border);border-radius:12px;padding:1.15rem;margin-top:1rem;}
+.cond-row{display:flex;align-items:center;gap:.75rem;padding:.5rem 0;border-bottom:1px solid var(--card-border);}
 .cond-row:last-child{border-bottom:none;}
-.badge-ok{background:rgba(34,197,94,.12);color:#16a34a;border-radius:20px;padding:2px 10px;font-size:.75rem;font-weight:700;}
-.badge-fail{background:rgba(239,68,68,.1);color:#dc2626;border-radius:20px;padding:2px 10px;font-size:.75rem;font-weight:700;}
-#spinner-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1055;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+.badge-ok{background:var(--bull-soft);color:var(--bull);border-radius:8px;padding:2px 10px;font-size:.75rem;font-weight:700;}
+.badge-fail{background:var(--bear-soft);color:var(--bear);border-radius:8px;padding:2px 10px;font-size:.75rem;font-weight:700;}
+#spinner-overlay{display:none;position:fixed;inset:0;background:rgba(11,15,23,.55);z-index:1055;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
 #spinner-overlay.active{display:flex;}
 </style>
 {% endblock %}
@@ -41,12 +41,22 @@
   <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
     <div>
       <div style="font-size:.85rem;color:var(--bs-secondary-color);" id="stockSector">Загрузка…</div>
-      <h1 style="font-size:1.8rem;font-weight:800;margin:.2rem 0;" id="stockName">{{ symbol }}</h1>
-      <div style="font-size:.9rem;color:var(--bs-secondary-color);" id="stockMeta"></div>
+      <div class="d-flex align-items-center gap-2 flex-wrap my-1">
+        <span class="ticker-symbol fw-bold px-2 py-1 rounded-2" style="background:rgba(29,111,242,0.16);border:1px solid rgba(29,111,242,0.35);color:#60a5fa;font-size:.95rem;">{{ symbol }}</span>
+        <h1 style="font-size:1.7rem;font-weight:800;margin:0;" id="stockName">{{ symbol }}</h1>
+      </div>
+      <div style="font-size:.9rem;color:var(--bs-secondary-color);" id="stockMeta">
+        <span class="badge {% if market == 'MOEX' %}bg-primary-subtle text-primary-emphasis{% else %}bg-secondary-subtle text-secondary-emphasis{% endif %}">{{ market }}</span>
+      </div>
     </div>
-    <div class="text-end">
-      <div class="stock-price" id="stockPrice">—</div>
-      <div style="font-size:.85rem;color:var(--bs-secondary-color);" id="stockPriceInfo"></div>
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+      <a href="{% url 'analysis_backtest' %}?ticker={{ symbol }}&market={{ market }}" class="btn-pill-blue">
+        <i class="bi bi-graph-up"></i>Открыть в бэктесте
+      </a>
+      <div class="text-end">
+        <div class="stock-price" id="stockPrice">—</div>
+        <div style="font-size:.85rem;color:var(--bs-secondary-color);" id="stockPriceInfo"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -82,27 +92,32 @@
 {% if strategies %}
 <div class="info-section">
   <h5>Прогнать через стратегию</h5>
-  <div class="d-flex gap-2 flex-wrap">
-    <select id="stratSelect" class="form-select" style="max-width:300px;">
+  <div class="d-flex gap-2 flex-wrap align-items-center">
+    <select id="stratSelect" class="form-select" style="max-width:300px;padding-right:2.4rem;">
       {% for s in strategies %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
     </select>
-    <button class="btn btn-primary-custom" onclick="runAnalysis()">
-      <i class="bi bi-play-fill me-1"></i>Анализировать
+    <button class="btn-pill-blue" onclick="runAnalysis()" title="Проверить, проходит ли акция стратегию прямо сейчас">
+      <i class="bi bi-play-fill"></i>Проверить сейчас
     </button>
+    <a id="openBacktestBtn" href="{% url 'analysis_backtest' %}?ticker={{ symbol }}&market={{ market }}"
+       onclick="this.href='{% url 'analysis_backtest' %}?ticker={{ symbol }}&market={{ market }}&strategy=' + encodeURIComponent(document.getElementById('stratSelect').value)"
+       class="btn-pill-ghost" title="Прогнать выбранную стратегию на истории за 1–5 лет">
+      <i class="bi bi-graph-up"></i>Тестировать на истории
+    </a>
   </div>
   <div id="analysisResult" style="display:none;" class="mt-3"></div>
 </div>
 {% endif %}
 
 <div id="stockInfoSection" style="display:none;">
-  <div class="info-section"><h5>Цена и торговля</h5><div class="info-grid" id="priceGrid"></div></div>
-  <div class="info-section"><h5>Оценка компании</h5><div class="info-grid" id="valuationGrid"></div></div>
-  <div class="info-section"><h5>Финансы</h5><div class="info-grid" id="financialsGrid"></div></div>
-  <div class="info-section"><h5>Дивиденды и рентабельность</h5><div class="info-grid" id="dividendsGrid"></div></div>
-  <div class="info-section"><h5>Аналитика</h5><div class="info-grid" id="analystGrid"></div></div>
+  <div class="info-section" id="priceSection" style="display:none;"><h5>Цена и торговля</h5><div class="info-grid" id="priceGrid"></div></div>
+  <div class="info-section" id="valuationSection" style="display:none;"><h5>Оценка компании</h5><div class="info-grid" id="valuationGrid"></div></div>
+  <div class="info-section" id="financialsSection" style="display:none;"><h5>Финансы</h5><div class="info-grid" id="financialsGrid"></div></div>
+  <div class="info-section" id="dividendsSection" style="display:none;"><h5>Дивиденды и рентабельность</h5><div class="info-grid" id="dividendsGrid"></div></div>
+  <div class="info-section" id="analystSection" style="display:none;"><h5>Аналитика</h5><div class="info-grid" id="analystGrid"></div></div>
   <div class="info-section" id="descSection" style="display:none;">
     <h5>О компании</h5>
-    <p id="stockDesc" style="font-size:.9rem;line-height:1.7;"></p>
+    <p id="stockDesc" style="font-size:.9rem;line-height:1.7;margin-bottom:0;"></p>
   </div>
 </div>
 {% endblock %}
@@ -111,6 +126,7 @@
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <script>
 const SYMBOL = '{{ symbol }}';
+const MARKET = '{{ market }}';
 const FASTAPI = 'http://localhost:8001';
 const CSRF = '{{ csrf_token }}';
 const ANALYZE_URL = '{% url "analysis_api_analyze_single" %}';
@@ -135,7 +151,21 @@ const spinner = (show, text='Загружаем данные…') => {
 };
 
 const isDark = () => document.documentElement.getAttribute('data-bs-theme') === 'dark';
-const textColor = () => isDark() ? '#94a3b8' : '#64748b';
+const chartThemeColors = () => isDark()
+  ? { text: '#94a3b8', grid: 'rgba(148,163,184,0.08)', border: 'rgba(148,163,184,0.16)' }
+  : { text: '#64748b', grid: 'rgba(15,23,42,0.06)', border: '#e2e8f0' };
+const textColor = () => chartThemeColors().text;
+
+function applyChartTheme(c) {
+  if (!c) return;
+  const t = chartThemeColors();
+  c.applyOptions({
+    layout: { background: { type: 'solid', color: 'transparent' }, textColor: t.text },
+    grid: { vertLines: { color: t.grid }, horzLines: { color: t.grid } },
+    rightPriceScale: { borderColor: t.border },
+    timeScale: { borderColor: t.border },
+  });
+}
 
 // ── Инициализация основного графика ──────────────────────────────────────────
 function initChart() {
@@ -161,7 +191,7 @@ function initChart() {
 // ── Загрузка свечей ───────────────────────────────────────────────────────────
 async function loadCandles(tf) {
   try {
-    const r = await fetch(`${FASTAPI}/chart-data/${SYMBOL}?tf=${tf}`);
+    const r = await fetch(`${FASTAPI}/chart-data/${SYMBOL}?tf=${tf}&market=${MARKET}`);
     const d = await r.json();
     currentCandles = d.candles || [];
     // Для интрадей Lightweight Charts требует timeVisible и секунды как число
@@ -270,7 +300,7 @@ function initVol() {
   const c = getOrCreateSubChart('vol');
   if (!subSeries.vol)
     subSeries.vol = c.addHistogramSeries({priceFormat:{type:'volume'}});
-  fetch(`${FASTAPI}/chart-data/${SYMBOL}?tf=${currentTF}`)
+  fetch(`${FASTAPI}/chart-data/${SYMBOL}?tf=${currentTF}&market=${MARKET}`)
     .then(r=>r.json()).then(d=>{ subSeries.vol.setData(d.volume||[]); c.timeScale().fitContent(); });
 }
 
@@ -348,9 +378,27 @@ function updateMACD() {
 }
 
 // ── Информация об акции ───────────────────────────────────────────────────────
+const hasRealValue = (v) => {
+  if (v === null || v === undefined) return false;
+  const s = String(v).trim();
+  return s !== '' && s !== '—' && !s.startsWith('null ') && s !== 'null';
+};
+
+function renderInfoSection(sectionId, gridId, pairs) {
+  const valid = pairs.filter(([, v]) => hasRealValue(v));
+  const sec = document.getElementById(sectionId);
+  if (!valid.length) {
+    sec.style.display = 'none';
+    return false;
+  }
+  document.getElementById(gridId).innerHTML = valid.map(([k, v]) => infoItem(k, v)).join('');
+  sec.style.display = '';
+  return true;
+}
+
 async function loadStockInfo() {
   try {
-    const r = await fetch(`${FASTAPI}/stock-info/${SYMBOL}`);
+    const r = await fetch(`${FASTAPI}/stock-info/${SYMBOL}?market=${MARKET}`);
     if (!r.ok) {
       const err = await r.json().catch(()=>({detail:'Ошибка'}));
       document.getElementById('stockSector').textContent = '⚠ '+(err.detail||'Ошибка');
@@ -358,48 +406,88 @@ async function loadStockInfo() {
     }
     const d = await r.json();
     document.getElementById('stockName').textContent = d.name;
-    document.getElementById('stockSector').textContent = [d.sector,d.industry].filter(x=>x&&x!=='—').join(' · ');
-    document.getElementById('stockMeta').textContent   = [d.exchange,d.country,d.currency].filter(x=>x&&x!=='—').join(' · ');
-    if (d.price) {
-      document.getElementById('stockPrice').textContent     = `${d.price} ${d.currency}`;
-      document.getElementById('stockPriceInfo').textContent = `Пред. закрытие: ${d.previous_close} · Откр.: ${d.open}`;
+    document.getElementById('stockSector').textContent = [d.sector, d.industry]
+      .filter(x => hasRealValue(x)).join(' · ');
+
+    const badgeCls = MARKET === 'MOEX' ? 'badge-market-moex' : 'badge-market-us';
+    const metaParts = [d.exchange, d.country, d.currency]
+      .filter(x => hasRealValue(x) && x !== MARKET);
+    document.getElementById('stockMeta').innerHTML =
+      `<span class="badge ${badgeCls} me-1">${MARKET}</span>` +
+      (metaParts.length ? `<span>${metaParts.join(' · ')}</span>` : '');
+
+    if (hasRealValue(d.price)) {
+      const curLabel = d.currency === 'RUB' ? '₽' : d.currency;
+      document.getElementById('stockPrice').textContent = `${d.price} ${curLabel}`;
+      const prevParts = [];
+      if (hasRealValue(d.previous_close)) prevParts.push(`Пред. закрытие: ${d.previous_close}`);
+      if (hasRealValue(d.open)) prevParts.push(`Откр.: ${d.open}`);
+      document.getElementById('stockPriceInfo').textContent = prevParts.join(' · ');
     }
-    document.getElementById('priceGrid').innerHTML = [
-      infoItem('Цена',`${d.price} ${d.currency}`), infoItem('Откр.',d.open),
-      infoItem('Мин. дня',d.day_low), infoItem('Макс. дня',d.day_high),
-      infoItem('52н мин',d.week_52_low), infoItem('52н макс',d.week_52_high),
-      infoItem('Объём',d.volume), infoItem('Ср. объём',d.avg_volume),
-    ].join('');
-    document.getElementById('valuationGrid').innerHTML = [
-      infoItem('Капитализация',d.market_cap), infoItem('Enterprise Value',d.enterprise_value),
-      infoItem('P/E (TTM)',d.pe_ratio), infoItem('P/E (форвард)',d.forward_pe),
-      infoItem('PEG',d.peg_ratio), infoItem('P/S',d.ps_ratio),
-      infoItem('P/B',d.pb_ratio), infoItem('EV/EBITDA',d.ev_ebitda),
-    ].join('');
-    document.getElementById('financialsGrid').innerHTML = [
-      infoItem('Выручка',d.revenue), infoItem('Вал. прибыль',d.gross_profit),
-      infoItem('EBITDA',d.ebitda), infoItem('Чист. прибыль',d.net_income),
-      infoItem('EPS',d.eps), infoItem('Рост выручки',d.revenue_growth),
-      infoItem('Рост прибыли',d.earnings_growth), infoItem('Долг',d.total_debt),
-      infoItem('Кэш',d.total_cash), infoItem('Долг/Капитал',d.debt_to_equity),
-      infoItem('Ликвидность',d.current_ratio),
-    ].join('');
-    document.getElementById('dividendsGrid').innerHTML = [
-      infoItem('Дивиденд',d.dividend_rate), infoItem('Дивид. доходность',d.dividend_yield),
-      infoItem('Коэф. выплат',d.payout_ratio), infoItem('Чист. маржа',d.profit_margin),
-      infoItem('Вал. маржа',d.gross_margin), infoItem('Опер. маржа',d.operating_margin),
-      infoItem('ROE',d.roe), infoItem('ROA',d.roa), infoItem('Beta',d.beta),
-    ].join('');
-    document.getElementById('analystGrid').innerHTML = [
-      infoItem('Рекомендация',d.recommendation), infoItem('Целевая цена',d.target_price),
-      infoItem('Аналитиков',d.analyst_count), infoItem('Акций в обр.',d.shares_outstanding),
-      infoItem('Доля инсайдеров',d.held_by_insiders), infoItem('Доля институтов',d.held_by_institutions),
-    ].join('');
-    if (d.description && d.description!=='—') {
+
+    const curLabel = d.currency === 'RUB' ? '₽' : d.currency;
+    const anyVisible = [
+      renderInfoSection('priceSection', 'priceGrid', [
+        ['Цена', hasRealValue(d.price) ? `${d.price} ${curLabel}` : null],
+        ['Откр.', d.open],
+        ['Мин. дня', d.day_low],
+        ['Макс. дня', d.day_high],
+        ['52н мин', d.week_52_low],
+        ['52н макс', d.week_52_high],
+        ['Объём', d.volume],
+        ['Ср. объём', d.avg_volume],
+      ]),
+      renderInfoSection('valuationSection', 'valuationGrid', [
+        ['Капитализация', d.market_cap],
+        ['Enterprise Value', d.enterprise_value],
+        ['P/E (TTM)', d.pe_ratio],
+        ['P/E (форвард)', d.forward_pe],
+        ['PEG', d.peg_ratio],
+        ['P/S', d.ps_ratio],
+        ['P/B', d.pb_ratio],
+        ['EV/EBITDA', d.ev_ebitda],
+      ]),
+      renderInfoSection('financialsSection', 'financialsGrid', [
+        ['Выручка', d.revenue],
+        ['Вал. прибыль', d.gross_profit],
+        ['EBITDA', d.ebitda],
+        ['Чист. прибыль', d.net_income],
+        ['EPS', d.eps],
+        ['Рост выручки', d.revenue_growth],
+        ['Рост прибыли', d.earnings_growth],
+        ['Долг', d.total_debt],
+        ['Кэш', d.total_cash],
+        ['Долг/Капитал', d.debt_to_equity],
+        ['Ликвидность', d.current_ratio],
+      ]),
+      renderInfoSection('dividendsSection', 'dividendsGrid', [
+        ['Дивиденд', d.dividend_rate],
+        ['Дивид. доходность', d.dividend_yield],
+        ['Коэф. выплат', d.payout_ratio],
+        ['Чист. маржа', d.profit_margin],
+        ['Вал. маржа', d.gross_margin],
+        ['Опер. маржа', d.operating_margin],
+        ['ROE', d.roe],
+        ['ROA', d.roa],
+        ['Beta', d.beta],
+      ]),
+      renderInfoSection('analystSection', 'analystGrid', [
+        ['Рекомендация', d.recommendation],
+        ['Целевая цена', d.target_price],
+        ['Аналитиков', d.analyst_count],
+        ['Акций в обр.', d.shares_outstanding],
+        ['Доля инсайдеров', d.held_by_insiders],
+        ['Доля институтов', d.held_by_institutions],
+      ]),
+    ].some(Boolean);
+
+    if (hasRealValue(d.description)) {
       document.getElementById('stockDesc').textContent = d.description;
       document.getElementById('descSection').style.display = '';
     }
-    document.getElementById('stockInfoSection').style.display = '';
+    if (anyVisible || hasRealValue(d.description)) {
+      document.getElementById('stockInfoSection').style.display = '';
+    }
   } catch(e) {
     document.getElementById('stockSector').textContent = '⚠ Не удалось загрузить данные';
     console.error(e);
@@ -415,7 +503,7 @@ async function runAnalysis() {
     const r = await fetch(ANALYZE_URL, {
       method:'POST',
       headers:{'Content-Type':'application/json','X-CSRFToken':CSRF},
-      body: JSON.stringify({ticker:SYMBOL, strategy_id:parseInt(stratId)}),
+      body: JSON.stringify({ticker:SYMBOL, market:MARKET, strategy_id:parseInt(stratId)}),
     });
     const d = await r.json();
     spinner(false);
@@ -443,6 +531,10 @@ async function runAnalysis() {
 // ── Старт ─────────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   initChart();
+  new MutationObserver(() => {
+    applyChartTheme(mainChart);
+    Object.values(subCharts).forEach(applyChartTheme);
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-bs-theme'] });
   spinner(true);
   await Promise.all([loadCandles('1d'), loadStockInfo()]);
   spinner(false);

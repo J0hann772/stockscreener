@@ -338,3 +338,69 @@ class ApiRunAnalysisViewTest(TestCase):
         data = json.loads(response.content)
         self.assertTrue(data['success'])
         self.assertEqual(data['task_id'], 'abc-123')
+
+
+class BacktestAndTgInterestTest(TestCase):
+    """Тесты страницы бэктеста, API бэктеста и Fake Door заявки Telegram."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='btuser', password='pass12345')
+        self.client = Client()
+        self.client.login(username='btuser', password='pass12345')
+
+    def test_backtest_page_requires_login_and_renders(self):
+        url = reverse('analysis_backtest')
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+
+    @patch('apps.analysis.views.httpx.post')
+    def test_api_run_backtest_with_preset(self, mock_post):
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            'ticker': 'SBER',
+            'market': 'MOEX',
+            'currency': 'RUB',
+            'metrics': {'total_return_pct': 24.5, 'buy_and_hold_pct': 18.2},
+            'candles': [],
+            'equity_curve': [],
+            'trades': [],
+            'markers': [],
+        }
+        mock_post.return_value = mock_resp
+
+        resp = self.client.post(
+            reverse('analysis_api_backtest'),
+            data=json.dumps({
+                'strategy_id': 'preset_rsi_bounce',
+                'ticker': 'sber',
+                'market': 'MOEX',
+                'period': '3y',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertTrue(data['success'])
+        self.assertEqual(data['metrics']['total_return_pct'], 24.5)
+
+    def test_api_tg_interest_saves_request(self):
+        from .models import TelegramAlertRequest
+
+        resp = self.client.post(
+            reverse('analysis_api_tg_interest'),
+            data=json.dumps({
+                'telegram_handle': 'trader_test',
+                'strategy_name': 'RSI < 35',
+                'ticker': 'SBER',
+                'market': 'MOEX',
+            }),
+            content_type='application/json',
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.loads(resp.content)
+        self.assertTrue(data['success'])
+        obj = TelegramAlertRequest.objects.get(user=self.user)
+        self.assertEqual(obj.telegram_handle, '@trader_test')
+        self.assertEqual(obj.ticker, 'SBER')

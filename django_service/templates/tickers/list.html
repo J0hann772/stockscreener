@@ -1,9 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Мои тикеры{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3>Мои тикеры</h3>
-    <div class="d-flex gap-2">
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+    <h3 class="mb-0">Мои тикеры</h3>
+    <div class="d-flex gap-2 flex-wrap">
+        <button class="btn btn-outline-primary" id="addMoexTop20Btn" type="button">
+            <i class="bi bi-stars me-1"></i>+ Топ-20 MOEX
+        </button>
+        <button class="btn btn-outline-secondary" id="addUsTop20Btn" type="button">
+            <i class="bi bi-globe2 me-1"></i>+ Топ-20 US
+        </button>
         <button class="btn btn-outline-custom" data-bs-toggle="modal" data-bs-target="#bulkTickerModal">
             <i class="bi bi-list-ul me-1"></i>Добавить список
         </button>
@@ -12,6 +18,7 @@
         </button>
     </div>
 </div>
+<div id="presetFeedback" class="alert d-none" role="alert"></div>
 
 {% if messages %}
 <div id="alertContainer">
@@ -29,6 +36,7 @@
         <thead>
             <tr>
                 <th>Символ</th>
+                <th>Биржа</th>
                 <th>Дата добавления</th>
                 <th>Действия</th>
             </tr>
@@ -36,7 +44,18 @@
         <tbody>
             {% for ticker in tickers %}
             <tr>
-                <td class="ticker-symbol fw-bold">{{ ticker.symbol }}</td>
+                <td class="ticker-symbol fw-bold">
+                    <a href="{% url 'stock_detail' ticker.symbol %}?market={{ ticker.market }}" class="text-decoration-none text-body">
+                        {{ ticker.symbol }}
+                    </a>
+                </td>
+                <td>
+                    {% if ticker.market == 'MOEX' %}
+                    <span class="badge bg-primary-subtle text-primary-emphasis">MOEX</span>
+                    {% else %}
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis">US</span>
+                    {% endif %}
+                </td>
                 <td>{{ ticker.added_at|date:"d.m.Y H:i" }}</td>
                 <td>
                     <form action="{% url 'delete_ticker' ticker.id %}" method="post" style="display:inline;">
@@ -46,7 +65,7 @@
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="3" class="text-center text-muted py-4">Нет тикеров. Добавьте первый!</td></tr>
+            <tr><td colspan="4" class="text-center text-muted py-4">Нет тикеров. Нажмите «+ Топ-20 MOEX», «+ Топ-20 US» или добавьте вручную!</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -63,13 +82,20 @@
             </div>
             <div class="modal-body">
                 <div class="mb-3">
-                    <label class="form-label">Символ (например, AAPL)</label>
+                    <label class="form-label">Биржа</label>
+                    <select id="singleTickerMarket" class="form-select">
+                        <option value="MOEX" selected>MOEX (акции РФ)</option>
+                        <option value="US">US (акции США / Yahoo)</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" id="singleTickerLabel">Символ (например, SBER)</label>
                     {{ form.symbol }}
                     <div id="singleTickerFeedback" class="form-text text-danger d-none"></div>
                 </div>
                 <div id="singleTickerLoader" class="d-none text-muted small">
                     <span class="spinner-border spinner-border-sm me-1"></span>
-                    Проверяем тикер на Yahoo Finance...
+                    <span id="singleTickerLoaderText">Проверяем тикер на MOEX...</span>
                 </div>
             </div>
             <div class="modal-footer">
@@ -89,18 +115,25 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Биржа</label>
+                    <select id="bulkTickerMarket" class="form-select">
+                        <option value="MOEX" selected>MOEX (акции РФ)</option>
+                        <option value="US">US (акции США / Yahoo)</option>
+                    </select>
+                </div>
                 <p class="text-muted small mb-2">
                     Вставьте тикеры через любой разделитель (пробел, запятая, точка с запятой и т.д.).<br>
                     Список автоматически нормализуется после вставки.
                 </p>
                 <textarea id="bulkTickersInput" class="form-control font-monospace"
-                          rows="4" placeholder="AAPL TSLA MSFT, GOOGL; AMZN"></textarea>
+                          rows="4" placeholder="SBER GAZP LKOH, YDEX; T"></textarea>
                 <div id="bulkPreview" class="mt-2 text-muted small d-none">
                     Будет добавлено: <span id="bulkPreviewList" class="fw-bold text-body"></span>
                 </div>
                 <div id="bulkLoader" class="d-none mt-2 text-muted small">
                     <span class="spinner-border spinner-border-sm me-1"></span>
-                    Проверяем тикеры на Yahoo Finance...
+                    <span id="bulkLoaderText">Проверяем тикеры на MOEX...</span>
                 </div>
                 <div id="bulkResult" class="mt-3 d-none">
                     <div id="bulkResultAdded" class="mb-1"></div>
@@ -122,18 +155,67 @@
 <script>
 const CSRF_TOKEN = "{{ csrf_token }}";
 
+// ── Пресеты Топ-20 MOEX / US ───────────────────────────────────────────────────
+function bindPresetBtn(btnId, url) {
+    const el = document.getElementById(btnId);
+    if (!el) return;
+    el.addEventListener('click', function () {
+        const btn = this;
+        const feedback = document.getElementById('presetFeedback');
+        btn.disabled = true;
+        const oldHtml = btn.innerHTML;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Добавляем…';
+        feedback.className = 'alert d-none';
+
+        fetch(url, {
+            method: 'POST',
+            headers: {'X-CSRFToken': CSRF_TOKEN},
+        })
+        .then(r => r.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = oldHtml;
+            feedback.textContent = data.message || 'Готово';
+            feedback.className = `alert ${data.success ? 'alert-success' : 'alert-warning'}`;
+            if (data.added && data.added.length > 0) {
+                setTimeout(() => location.reload(), 900);
+            }
+        })
+        .catch(() => {
+            btn.disabled = false;
+            btn.innerHTML = oldHtml;
+            feedback.textContent = 'Ошибка соединения';
+            feedback.className = 'alert alert-danger';
+        });
+    });
+}
+bindPresetBtn('addMoexTop20Btn', "{% url 'add_moex_top20' %}");
+bindPresetBtn('addUsTop20Btn', "{% url 'add_us_top20' %}");
+
+// ── Подсказки при смене биржи ────────────────────────────────────────────────
+document.getElementById('singleTickerMarket').addEventListener('change', function () {
+    const isMoex = this.value === 'MOEX';
+    document.getElementById('singleTickerLabel').textContent = isMoex ? 'Символ (например, SBER)' : 'Символ (например, AAPL)';
+    document.getElementById('singleTickerLoaderText').textContent = isMoex ? 'Проверяем тикер на MOEX...' : 'Проверяем тикер на Yahoo Finance...';
+});
+
+document.getElementById('bulkTickerMarket').addEventListener('change', function () {
+    const isMoex = this.value === 'MOEX';
+    document.getElementById('bulkTickersInput').placeholder = isMoex ? 'SBER GAZP LKOH, YDEX; T' : 'AAPL TSLA MSFT, GOOGL; AMZN';
+    document.getElementById('bulkLoaderText').textContent = isMoex ? 'Проверяем тикеры на MOEX...' : 'Проверяем тикеры на Yahoo Finance...';
+});
+
 // ── Нормализация при вставке ─────────────────────────────────────────────────
 document.getElementById('bulkTickersInput').addEventListener('paste', function (e) {
     e.preventDefault();
     const pasted = (e.clipboardData || window.clipboardData).getData('text');
-    // Разбиваем по любому символу, не являющемуся латинской буквой
-    const parts = pasted.split(/[^A-Za-z]+/).map(s => s.toUpperCase()).filter(s => s.length > 0);
+    const parts = pasted.split(/[^A-Za-z0-9]+/).map(s => s.toUpperCase()).filter(s => s.length > 0);
     this.value = parts.join(', ');
     updateBulkPreview(parts);
 });
 
 document.getElementById('bulkTickersInput').addEventListener('input', function () {
-    const parts = this.value.split(/[^A-Za-z]+/).map(s => s.toUpperCase()).filter(s => s.length > 0);
+    const parts = this.value.split(/[^A-Za-z0-9]+/).map(s => s.toUpperCase()).filter(s => s.length > 0);
     updateBulkPreview(parts);
 });
 
@@ -161,10 +243,11 @@ document.getElementById('addSingleTickerBtn').addEventListener('click', function
     loader.classList.remove('d-none');
     this.disabled = true;
 
+    const market = document.getElementById('singleTickerMarket').value;
     fetch("{% url 'ticker_list' %}", {
         method: 'POST',
         headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded'},
-        body: `symbol=${encodeURIComponent(symbol)}`
+        body: `symbol=${encodeURIComponent(symbol)}&market=${encodeURIComponent(market)}`
     })
     .then(r => r.json())
     .then(data => {
@@ -196,10 +279,11 @@ document.getElementById('addBulkBtn').addEventListener('click', function () {
     resultEl.classList.add('d-none');
     this.disabled = true;
 
+    const market = document.getElementById('bulkTickerMarket').value;
     fetch("{% url 'add_bulk_tickers' %}", {
         method: 'POST',
         headers: {'X-CSRFToken': CSRF_TOKEN, 'Content-Type': 'application/x-www-form-urlencoded'},
-        body: `tickers_raw=${encodeURIComponent(raw)}`
+        body: `tickers_raw=${encodeURIComponent(raw)}&market=${encodeURIComponent(market)}`
     })
     .then(r => r.json())
     .then(data => {

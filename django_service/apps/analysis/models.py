@@ -50,3 +50,25 @@ class AnalysisRun(models.Model):
 
     def __str__(self):
         return f"{self.user.username} — {self.strategy_name} ({self.created_at:%d.%m.%Y %H:%M})"
+
+
+class TelegramAlertRequest(models.Model):
+    """Заявка на включение Telegram-алертов (Fake Door тест спроса)."""
+
+    user = models.ForeignKey(
+        User, on_delete=models.CASCADE,
+        related_name='tg_alert_requests', verbose_name='Пользователь'
+    )
+    telegram_handle = models.CharField(max_length=64, verbose_name='Telegram')
+    strategy_name = models.CharField(max_length=120, blank=True, verbose_name='Стратегия')
+    ticker = models.CharField(max_length=15, blank=True, verbose_name='Тикер')
+    market = models.CharField(max_length=10, blank=True, verbose_name='Биржа')
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name='Дата заявки')
+
+    class Meta:
+        verbose_name = 'Заявка на Telegram-алерты'
+        verbose_name_plural = 'Заявки на Telegram-алерты'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.telegram_handle} ({self.ticker or 'all'})"

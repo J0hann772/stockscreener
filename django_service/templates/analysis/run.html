@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Анализ{% endblock %}
+{% block title %}Скринер | StockScreener{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -169,6 +169,12 @@
     font-size: 0.8rem;
     font-weight: 600;
     margin: 2px;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  a.ticker-pill:hover {
+    background: rgba(16,185,129,0.22);
+    border-color: rgba(16,185,129,0.6);
+    color: #34d399;
   }
 
   /* ── История ── */
@@ -221,8 +227,13 @@
   <div class="spinner-text" id="spinnerText">Анализируем тикеры…</div>
 </div>
 
-<div class="d-flex align-items-center justify-content-between mb-4">
-  <h3 class="mb-0">Анализ рынка</h3>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <div>
+    <h3 class="mb-1">Скринер</h3>
+    <div class="small" style="color:var(--text-muted);">
+      Проверяет весь ваш список акций прямо сейчас и показывает, какие бумаги проходят условия стратегии на текущей свече.
+    </div>
+  </div>
 </div>
 
 <!-- Вкладки -->
@@ -257,7 +268,7 @@
 
   <div class="launch-panel">
     <div class="launch-row">
-      <select id="strategySelect" class="form-select">
+      <select id="strategySelect" class="form-select" style="padding-right:2.4rem;">
         {% for s in strategies %}
         <option value="{{ s.id }}">{{ s.name }}</option>
         {% endfor %}
@@ -267,6 +278,14 @@
       </button>
     </div>
     <div id="runError" class="text-danger mt-2 d-none" style="font-size:.875rem;"></div>
+    <div id="bgProgressBar" class="d-none mt-3 p-2 px-3 rounded-3 d-flex align-items-center justify-content-between gap-2 flex-wrap"
+         style="background:rgba(29,111,242,0.1); border:1px solid rgba(29,111,242,0.28); font-size:0.84rem;">
+      <div class="d-flex align-items-center gap-2">
+        <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+        <span id="bgProgressText">Проверяем акции в фоне — можно спокойно пользоваться сайтом.</span>
+      </div>
+      <span class="small" style="color:var(--text-muted);">Пришлём уведомление по завершении</span>
+    </div>
   </div>
 
   <!-- Результаты -->
@@ -279,8 +298,13 @@
 
     <!-- Прошедшие тикеры -->
     <div id="matchedSection" style="display:none;" class="launch-panel mb-3">
-      <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#059669;margin-bottom:.5rem;">
-        ✓ Прошли стратегию
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#059669;">
+          ✓ Прошли стратегию
+        </div>
+        <button type="button" id="batchTestLiveBtn" class="btn-pill-blue" style="padding:0.32rem 0.9rem;font-size:0.78rem;">
+          <i class="bi bi-layers-half"></i>Протестировать все
+        </button>
       </div>
       <div id="matchedTickers"></div>
     </div>
@@ -314,7 +338,7 @@
           </div>
           {% if run.matched_tickers %}
           <div class="mt-2">
-            {% for t in run.matched_tickers %}<span class="ticker-pill">{{ t }}</span>{% endfor %}
+            {% for t in run.matched_tickers %}<a class="ticker-pill" href="{% url 'stock_detail' t %}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="text-decoration:none;">{{ t }}</a>{% endfor %}
           </div>
           {% else %}
           <div class="text-muted mt-1" style="font-size:.8rem;">Нет совпадений</div>
@@ -323,6 +347,13 @@
         <div class="d-flex align-items-center gap-2 flex-shrink-0">
           <i class="bi bi-chevron-down text-muted" id="chevron-h-{{ run.id }}"></i>
           {% if run.matched_tickers %}
+          <button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:8px;white-space:nowrap;"
+                  title="Протестировать все прошедшие акции на истории"
+                  data-tickers="{{ run.matched_tickers|join:',' }}"
+                  data-strategy-name="{{ run.strategy_name }}"
+                  onclick="event.stopPropagation(); openBatchBacktestFromBtn(this)">
+            <i class="bi bi-layers-half me-1"></i>Бэктест ({{ run.matched_tickers|length }})
+          </button>
           <a href="{% url 'analysis_charts' %}?tickers={{ run.matched_tickers|join:',' }}"
              class="btn btn-sm btn-outline-custom" style="border-radius:8px;" title="Открыть на графике"
              onclick="event.stopPropagation()">
@@ -392,6 +423,152 @@
   {% endif %}
 </div>
 
+<!-- ════ МОДАЛКА: ПАКЕТНЫЙ БЭКТЕСТ ВСЕХ ПРОШЕДШИХ АКЦИЙ ════════════════════ -->
+<div class="modal fade" id="batchBacktestModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content" style="background:#0b0e14;border:1px solid rgba(255,255,255,0.12);border-radius:18px;">
+      <div class="modal-header" style="border-color:rgba(255,255,255,0.08);">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">Пакетный бэктест прошедших акций</h5>
+          <div class="small" style="color:#8b949e;" id="bbSubtitle">—</div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex flex-wrap align-items-end gap-2 mb-3 p-3 rounded-3"
+             style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Интервал</label>
+            <select id="bbTF" class="form-select form-select-sm" style="width:82px;padding-right:1.8rem;">
+              <option value="1h">1h</option>
+              <option value="4h">4h</option>
+              <option value="1d" selected>1D</option>
+              <option value="1w">1W</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Период</label>
+            <select id="bbPeriod" class="form-select form-select-sm" style="width:104px;padding-right:1.8rem;">
+              <option value="1y">1 год</option>
+              <option value="2y">2 года</option>
+              <option value="3y" selected>3 года</option>
+              <option value="5y">5 лет</option>
+            </select>
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Тейк, %</label>
+            <input id="bbTP" type="number" step="0.5" min="0" value="10" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Стоп, %</label>
+            <input id="bbSL" type="number" step="0.5" min="0" value="5" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;" title="Трейлинг-стоп: подтягивается за максимумом цены. 0 = выключен">Трейл., %</label>
+            <input id="bbTrail" type="number" step="0.5" min="0" max="50" value="0" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Баров</label>
+            <input id="bbMaxBars" type="number" step="1" min="1" max="500" value="20" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;">Ком., %</label>
+            <input id="bbComm" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <div>
+            <label class="form-label mb-1" style="font-size:0.65rem;text-transform:uppercase;color:#8b949e;" title="Проскальзывание на вход и выход">Проск., %</label>
+            <input id="bbSlip" type="number" step="0.01" min="0" max="5" value="0.05" class="form-control form-control-sm num" style="width:74px;">
+          </div>
+          <button type="button" id="bbRunBtn" class="btn-pill-blue ms-auto" style="height:32px;padding:0 1.1rem;font-size:0.8rem;" onclick="runBatchBacktest()">
+            <i class="bi bi-play-fill"></i>Пересчитать
+          </button>
+        </div>
+
+        <div id="bbError" class="alert alert-danger d-none py-2 small"></div>
+        <div id="bbLoading" class="text-center py-5 d-none">
+          <div class="spinner-border text-primary mb-2" role="status"></div>
+          <div class="small" style="color:#8b949e;">Прогоняем стратегию по всем прошедшим акциям (из кэша Redis)…</div>
+        </div>
+
+        <div id="bbContent" class="d-none">
+          <div id="bbCurrencyNote" class="small mb-2 px-2 py-1 rounded-2 d-none"
+               style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);color:#fbbf24;">
+            В списке смешаны акции MOEX (₽) и US ($): итоговая оценка ниже считается как средневзвешенная по равным долям в процентах.
+          </div>
+          <div id="bbLowSampleWarn" class="small mb-2 px-2 py-1 rounded-2 d-none"
+               style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);color:#fbbf24;">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            <span id="bbLowSampleText">Мало сделок для надёжной статистики — рекомендуется от 20 сделок.</span>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-lg">
+              <div class="p-3 rounded-3 h-100" style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:0.64rem;text-transform:uppercase;color:#8b949e;">Равный портфель</div>
+                <div class="fw-bold fs-5 num" id="bbSumFinal">—</div>
+                <div style="font-size:0.72rem;color:#64748b;" id="bbSumInit">из 100 000</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg">
+              <div class="p-3 rounded-3 h-100" style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:0.64rem;text-transform:uppercase;color:#8b949e;">Ср. доходность</div>
+                <div class="fw-bold fs-5 num" id="bbSumRet">—</div>
+                <div style="font-size:0.72rem;color:#64748b;" id="bbSumBh">Просто держать: —</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg">
+              <div class="p-3 rounded-3 h-100" style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:0.64rem;text-transform:uppercase;color:#8b949e;">В плюсе</div>
+                <div class="fw-bold fs-5 num" id="bbSumProf">—</div>
+                <div style="font-size:0.72rem;color:#64748b;">акций заработали</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg">
+              <div class="p-3 rounded-3 h-100" style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:0.64rem;text-transform:uppercase;color:#8b949e;">Лучше удержания</div>
+                <div class="fw-bold fs-5 num" id="bbSumBeat">—</div>
+                <div style="font-size:0.72rem;color:#64748b;">обогнали Buy &amp; Hold</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg">
+              <div class="p-3 rounded-3 h-100" style="background:#070a10;border:1px solid rgba(255,255,255,0.08);">
+                <div style="font-size:0.64rem;text-transform:uppercase;color:#8b949e;">Всего сделок</div>
+                <div class="fw-bold fs-5 num" id="bbSumTrades">—</div>
+                <div style="font-size:0.72rem;color:#64748b;" id="bbSumTime">—</div>
+                <div style="font-size:0.7rem;color:#94a3b8;" id="bbSumStreak"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-responsive rounded-3" style="border:1px solid rgba(255,255,255,0.08);">
+            <table class="table table-sm table-hover mb-0 align-middle" style="font-size:0.83rem;">
+              <thead style="background:#070a10;color:#8b949e;font-size:0.7rem;text-transform:uppercase;">
+                <tr>
+                  <th>Тикер</th>
+                  <th>Биржа</th>
+                  <th class="text-end">Стратегия %</th>
+                  <th class="text-end">Держать %</th>
+                  <th class="text-end">Разница</th>
+                  <th class="text-end">Успешных</th>
+                  <th class="text-end">Просадка</th>
+                  <th class="text-end">Сделок</th>
+                  <th class="text-end">PF</th>
+                  <th class="text-end">График</th>
+                </tr>
+              </thead>
+              <tbody id="bbTableBody"></tbody>
+            </table>
+          </div>
+          <div id="bbErrorsBox" class="small mt-2 text-warning d-none"></div>
+          <div class="small mt-2 text-center" style="color:#64748b;">
+            Равное распределение капитала (по 100 000 / N на акцию) · Вход по Open следующей свечи · Комиссия учтена · Не является ИИР
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 {% endblock %}
 
 {% block extra_js %}
@@ -407,16 +584,50 @@ function switchTab(name, btn) {
   btn.classList.add('active');
 }
 
-// ── Запуск ───────────────────────────────────────────────────────────────────
+const ACTIVE_TASK_KEY = 'ss_active_screener_task';
+
+function setScreenerBusy(busy, text) {
+  const bar = document.getElementById('bgProgressBar');
+  const btn = document.getElementById('runBtn');
+  if (bar) bar.classList.toggle('d-none', !busy);
+  if (text && document.getElementById('bgProgressText')) {
+    document.getElementById('bgProgressText').textContent = text;
+  }
+  if (btn) {
+    btn.disabled = busy;
+    btn.innerHTML = busy
+      ? '<span class="spinner-border spinner-border-sm me-1"></span>В процессе…'
+      : '<i class="bi bi-play-fill me-1"></i>Запустить анализ';
+  }
+}
+
+function showScreenerToast(message, isError = false) {
+  if (typeof showToast === 'function') {
+    showToast(message, isError ? 'danger' : 'success');
+    return;
+  }
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+  const el = document.createElement('div');
+  el.className = `toast align-items-center text-bg-${isError ? 'danger' : 'success'} border-0 show`;
+  el.setAttribute('role', 'alert');
+  el.innerHTML = `<div class="d-flex"><div class="toast-body">${message}</div>
+    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 6000);
+}
+
+// ── Запуск (неблокирующий, в фоне через Celery) ─────────────────────────────
 function runAnalysis() {
-  const strategyId = document.getElementById('strategySelect')?.value;
+  const sel = document.getElementById('strategySelect');
+  const strategyId = sel?.value;
   if (!strategyId) return;
+  const strategyName = sel.options[sel.selectedIndex]?.text || '';
 
   const errEl = document.getElementById('runError');
   errEl.classList.add('d-none');
   document.getElementById('resultsBlock').style.display = 'none';
-  document.getElementById('spinnerText').textContent = 'Ставим задачу в очередь…';
-  document.getElementById('spinner-overlay').classList.add('active');
+  setScreenerBusy(true, 'Ставим задачу в очередь…');
 
   fetch('{% url "analysis_api_run" %}', {
     method: 'POST',
@@ -426,16 +637,21 @@ function runAnalysis() {
   .then(r => r.json())
   .then(data => {
     if (!data.success) {
-      document.getElementById('spinner-overlay').classList.remove('active');
+      setScreenerBusy(false);
       errEl.textContent = data.error || 'Ошибка';
       errEl.classList.remove('d-none');
       return;
     }
-    document.getElementById('spinnerText').textContent = 'Анализируем тикеры…';
+    localStorage.setItem(ACTIVE_TASK_KEY, JSON.stringify({
+      taskId: data.task_id,
+      strategyId: data.strategy_id,
+      strategyName,
+    }));
+    setScreenerBusy(true, 'Проверяем акции в фоне — можно спокойно пользоваться сайтом.');
     pollTaskStatus(data.task_id, data.strategy_id);
   })
   .catch(() => {
-    document.getElementById('spinner-overlay').classList.remove('active');
+    setScreenerBusy(false);
     errEl.textContent = 'Ошибка соединения';
     errEl.classList.remove('d-none');
   });
@@ -451,24 +667,44 @@ function pollTaskStatus(taskId, strategyId) {
   .then(r => r.json())
   .then(data => {
     if (!data.success) {
-      document.getElementById('spinner-overlay').classList.remove('active');
+      localStorage.removeItem(ACTIVE_TASK_KEY);
+      setScreenerBusy(false);
       errEl.textContent = data.error || 'Ошибка поллинга';
       errEl.classList.remove('d-none');
+      showScreenerToast(data.error || 'Скринер завершился с ошибкой', true);
       return;
     }
     if (data.status === 'pending') {
       setTimeout(() => pollTaskStatus(taskId, strategyId), 2000);
     } else if (data.status === 'completed') {
-      document.getElementById('spinner-overlay').classList.remove('active');
+      localStorage.removeItem(ACTIVE_TASK_KEY);
+      setScreenerBusy(false);
       renderResults(data);
+      showScreenerToast(
+        `Скринер завершён («${data.strategy_name}»): прошло ${data.tickers_matched} из ${data.tickers_analyzed}`
+      );
     }
   })
   .catch(() => {
-    document.getElementById('spinner-overlay').classList.remove('active');
+    localStorage.removeItem(ACTIVE_TASK_KEY);
+    setScreenerBusy(false);
     errEl.textContent = 'Ошибка соединения при ожидании';
     errEl.classList.remove('d-none');
   });
 }
+
+// Если пользователь ушёл со страницы и вернулся — подхватываем фоновую задачу
+document.addEventListener('DOMContentLoaded', () => {
+  try {
+    const raw = localStorage.getItem(ACTIVE_TASK_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (saved && saved.taskId) {
+      setScreenerBusy(true, 'Продолжаем отслеживать фоновую проверку…');
+      pollTaskStatus(saved.taskId, saved.strategyId);
+    }
+  } catch (e) {}
+});
 
 // ── Рендер результатов ───────────────────────────────────────────────────────
 function renderResults(data) {
@@ -480,8 +716,13 @@ function renderResults(data) {
   const matchedEl = document.getElementById('matchedTickers');
   const matchedSection = document.getElementById('matchedSection');
   if (data.matched && data.matched.length > 0) {
-    matchedEl.innerHTML = data.matched.map(t => `<span class="ticker-pill">${t}</span>`).join('');
+    matchedEl.innerHTML = data.matched.map(t => `<a class="ticker-pill" href="/tickers/stocks/${encodeURIComponent(t)}/" target="_blank" rel="noopener" style="text-decoration:none;">${t}</a>`).join('');
     matchedSection.style.display = '';
+    const liveBtn = document.getElementById('batchTestLiveBtn');
+    if (liveBtn) {
+      liveBtn.innerHTML = `<i class="bi bi-layers-half"></i>Протестировать все (${data.matched.length})`;
+      liveBtn.onclick = () => openBatchBacktest(data.matched, data.strategy_name, document.getElementById('strategySelect')?.value || '');
+    }
   } else {
     matchedSection.style.display = 'none';
   }
@@ -533,6 +774,260 @@ function renderResults(data) {
   });
 
   document.getElementById('resultsBlock').style.display = '';
+  prependHistoryItem(data);
+}
+
+function prependHistoryItem(data) {
+  const tabHistory = document.getElementById('tab-history');
+  if (!tabHistory) return;
+
+  let listEl = document.getElementById('historyList');
+  if (!listEl) {
+    const emptyEl = document.getElementById('historyEmpty');
+    if (emptyEl) emptyEl.remove();
+    tabHistory.insertAdjacentHTML('beforeend', `
+      <div class="d-flex justify-content-end mb-3">
+        <button class="btn btn-outline-custom btn-sm text-danger" onclick="clearHistory()">
+          <i class="bi bi-trash me-1"></i>Очистить историю
+        </button>
+      </div>
+      <div id="historyList"></div>`);
+    listEl = document.getElementById('historyList');
+  }
+
+  const runId = data.run_id || `live-${Date.now()}`;
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  const dateStr = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const matched = data.matched || [];
+  const pillsHtml = matched.length
+    ? `<div class="mt-2">${matched.map(t => `<a class="ticker-pill" href="/tickers/stocks/${encodeURIComponent(t)}/" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="text-decoration:none;">${t}</a>`).join('')}</div>`
+    : `<div class="text-muted mt-1" style="font-size:.8rem;">Нет совпадений</div>`;
+
+  const chartsBtn = matched.length
+    ? `<button type="button" class="btn btn-sm btn-outline-primary" style="border-radius:8px;white-space:nowrap;"
+               title="Протестировать все прошедшие акции на истории"
+               onclick="event.stopPropagation(); openBatchBacktest(${JSON.stringify(matched).replace(/"/g, '&quot;')}, '${String(data.strategy_name || '').replace(/'/g, "\\'")}', '')">
+         <i class="bi bi-layers-half me-1"></i>Бэктест (${matched.length})
+       </button>
+       <a href="{% url 'analysis_charts' %}?tickers=${encodeURIComponent(matched.join(','))}"
+          class="btn btn-sm btn-outline-custom" style="border-radius:8px;" title="Открыть на графике"
+          onclick="event.stopPropagation()">
+         <i class="bi bi-graph-up"></i>
+       </a>`
+    : '';
+
+  const delBtn = data.run_id
+    ? `<button class="btn btn-sm btn-outline-danger" style="border-radius:8px;"
+               onclick="event.stopPropagation(); deleteRun(${data.run_id})">
+         <i class="bi bi-trash"></i>
+       </button>`
+    : '';
+
+  const detailsHtml = (data.details || []).map(d => {
+    const ok = d.matched;
+    const rows = (d.conditions || []).map(c => {
+      const icon = c.error
+        ? '<span class="cond-check err">⚠</span>'
+        : (c.passed ? '<span class="cond-check ok">✓</span>' : '<span class="cond-check fail">✗</span>');
+      const thr = c.threshold != null ? c.threshold : (c.compare_to ? `vs ${c.compare_to}` : '—');
+      return `<tr class="${c.passed ? 'row-ok' : 'row-fail'}">
+        <td>${icon}</td>
+        <td><span class="fw-semibold">${c.label}</span> <span class="text-muted" style="font-size:.75rem;">(${(c.group_type || '').toUpperCase()})</span></td>
+        <td>${c.value != null ? c.value : '—'}</td>
+        <td>${thr}</td>
+        <td class="text-muted">${c.operator || ''}</td>
+      </tr>`;
+    }).join('');
+    return `<div class="mb-3">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="fw-bold">${d.ticker}</span>
+        <span class="ticker-badge ${ok ? 'ok' : 'fail'}">${ok ? '✓ Прошёл' : '✗ Не прошёл'}</span>
+      </div>
+      ${rows ? `<table class="cond-table"><thead><tr><th></th><th>Условие</th><th>Значение</th><th>Порог</th><th>Оператор</th></tr></thead><tbody>${rows}</tbody></table>` : ''}
+      ${d.error ? `<div class="text-warning mt-1" style="font-size:.78rem;">⚠ ${d.error}</div>` : ''}
+    </div>`;
+  }).join('') || '<div class="text-muted" style="font-size:.875rem;">Нет детальных данных</div>';
+
+  listEl.insertAdjacentHTML('afterbegin', `
+    <div class="history-item" id="run-${runId}">
+      <div class="history-header" onclick="toggleHistory('h-${runId}')">
+        <div style="flex:1;min-width:0;">
+          <div class="fw-semibold text-truncate">${data.strategy_name}</div>
+          <div class="run-stat mt-1">
+            <span>${dateStr}</span>
+            &nbsp;·&nbsp;Тикеров: <strong>${data.tickers_analyzed}</strong>
+            &nbsp;·&nbsp;Прошло: <strong class="${data.tickers_matched ? 'text-success' : 'text-danger'}">${data.tickers_matched}</strong>
+          </div>
+          ${pillsHtml}
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+          <i class="bi bi-chevron-down text-muted" id="chevron-h-${runId}"></i>
+          ${chartsBtn}
+          ${delBtn}
+        </div>
+      </div>
+      <div class="history-detail" id="h-${runId}">${detailsHtml}</div>
+    </div>`);
+
+  // Обновляем бейдж количества на вкладке «История»
+  const histBtn = document.querySelectorAll('#analysisTabs .nav-link')[1];
+  if (histBtn) {
+    let badge = histBtn.querySelector('.badge');
+    const count = listEl.querySelectorAll('.history-item').length;
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'position-absolute top-0 start-100 translate-middle badge rounded-pill bg-secondary';
+      badge.style.fontSize = '0.6rem';
+      histBtn.appendChild(badge);
+    }
+    badge.textContent = count;
+  }
+}
+
+// ── Пакетный бэктест всех прошедших акций ──────────────────────────────────
+const BATCH_BT_URL = "{% url 'analysis_api_backtest_batch' %}";
+let bbState = { tickers: [], strategyName: '', strategyId: '' };
+
+function fmtSignedPct(v) {
+  const n = Number(v || 0);
+  return `${n > 0 ? '+' : ''}${n.toFixed(2)}%`;
+}
+
+function openBatchBacktestFromBtn(btn) {
+  const tickers = (btn.dataset.tickers || '').split(',').map(s => s.trim()).filter(Boolean);
+  openBatchBacktest(tickers, btn.dataset.strategyName || '', btn.dataset.strategyId || '');
+}
+
+function openBatchBacktest(tickers, strategyName, strategyId) {
+  if (!tickers || !tickers.length) return;
+  bbState = { tickers, strategyName: strategyName || '', strategyId: strategyId || '' };
+  document.getElementById('bbSubtitle').textContent =
+    `${strategyName || 'Стратегия'} · Акций: ${tickers.length} (макс. 30 за раз)`;
+  const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('batchBacktestModal'));
+  modal.show();
+  runBatchBacktest();
+}
+
+document.getElementById('bbTF').addEventListener('change', function () {
+  const p = document.getElementById('bbPeriod');
+  if (this.value === '1h') p.value = '1y';
+  else if (this.value === '4h' && (p.value === '3y' || p.value === '5y')) p.value = '2y';
+});
+
+async function runBatchBacktest() {
+  const errEl = document.getElementById('bbError');
+  const loadEl = document.getElementById('bbLoading');
+  const contentEl = document.getElementById('bbContent');
+  const runBtn = document.getElementById('bbRunBtn');
+
+  errEl.classList.add('d-none');
+  contentEl.classList.add('d-none');
+  loadEl.classList.remove('d-none');
+  runBtn.disabled = true;
+
+  try {
+    const resp = await fetch(BATCH_BT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF },
+      body: JSON.stringify({
+        tickers: bbState.tickers,
+        strategy_id: bbState.strategyId,
+        strategy_name: bbState.strategyName,
+        tf: document.getElementById('bbTF').value,
+        period: document.getElementById('bbPeriod').value,
+        take_profit_pct: parseFloat(document.getElementById('bbTP').value || '10'),
+        stop_loss_pct: parseFloat(document.getElementById('bbSL').value || '5'),
+        trailing_stop_pct: parseFloat(document.getElementById('bbTrail').value || '0'),
+        max_hold_bars: parseInt(document.getElementById('bbMaxBars').value || '20', 10),
+        commission_pct: parseFloat(document.getElementById('bbComm').value || '0.05'),
+        slippage_pct: parseFloat(document.getElementById('bbSlip').value || '0.05'),
+        initial_capital: 100000,
+      }),
+    });
+    const data = await resp.json();
+    if (!resp.ok || !data.success) {
+      errEl.textContent = data.error || 'Не удалось выполнить пакетный бэктест';
+      errEl.classList.remove('d-none');
+      return;
+    }
+    renderBatchBacktest(data);
+  } catch (e) {
+    errEl.textContent = 'Ошибка соединения с сервером';
+    errEl.classList.remove('d-none');
+  } finally {
+    loadEl.classList.add('d-none');
+    runBtn.disabled = false;
+  }
+}
+
+function renderBatchBacktest(data) {
+  const s = data.summary || {};
+  const results = data.results || [];
+  const errors = data.errors || [];
+
+  document.getElementById('bbCurrencyNote').classList.toggle('d-none', !data.mixed_currencies);
+  const bbLow = document.getElementById('bbLowSampleWarn');
+  if (bbLow) {
+    const isLow = Boolean(s.low_sample_warning || (s.total_trades || 0) < 20);
+    bbLow.classList.toggle('d-none', !isLow);
+    if (isLow) {
+      document.getElementById('bbLowSampleText').textContent =
+        `Мало сделок (${s.total_trades || 0}) для надёжной статистики — рекомендуется от 20 сделок.`;
+    }
+  }
+  document.getElementById('bbSumFinal').textContent = Math.round(s.final_capital || 0).toLocaleString('ru-RU');
+  document.getElementById('bbSumFinal').className = `fw-bold fs-5 num ${(s.avg_return_pct || 0) >= 0 ? 'positive' : 'negative'}`;
+  document.getElementById('bbSumInit').textContent = `из ${Math.round(s.initial_capital || 100000).toLocaleString('ru-RU')} (${fmtSignedPct(s.avg_return_pct)})`;
+
+  document.getElementById('bbSumRet').textContent = fmtSignedPct(s.avg_return_pct);
+  document.getElementById('bbSumRet').className = `fw-bold fs-5 num ${(s.avg_return_pct || 0) >= 0 ? 'positive' : 'negative'}`;
+  document.getElementById('bbSumBh').textContent = `Просто держать: ${fmtSignedPct(s.avg_buy_hold_pct)}`;
+
+  document.getElementById('bbSumProf').textContent = `${s.profitable_count || 0} / ${s.tested_count || 0}`;
+  document.getElementById('bbSumBeat').textContent = `${s.beat_bh_count || 0} / ${s.tested_count || 0}`;
+  document.getElementById('bbSumTrades').textContent = s.total_trades || 0;
+  document.getElementById('bbSumTime').textContent = `расчёт за ${((s.elapsed_ms || 0) / 1000).toFixed(2)} сек.`;
+  document.getElementById('bbSumStreak').textContent = `макс. убытков подряд: ${s.max_loss_streak ?? 0}`;
+
+  const stratParam = data.strategy_id ? `&strategy=${encodeURIComponent(data.strategy_id)}` : '';
+  const tbody = document.getElementById('bbTableBody');
+  if (!results.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4" style="color:#8b949e;">Нет результатов</td></tr>';
+  } else {
+    tbody.innerHTML = results.map(r => {
+      const rCls = r.total_return_pct >= 0 ? 'positive' : 'negative';
+      const dCls = r.diff_pct >= 0 ? 'positive' : 'negative';
+      const mktCls = r.market === 'MOEX' ? 'badge-market-moex' : 'badge-market-us';
+      return `<tr>
+        <td class="fw-bold ticker-symbol">${r.ticker}</td>
+        <td><span class="badge ${mktCls}">${r.market}</span></td>
+        <td class="text-end num fw-semibold ${rCls}">${fmtSignedPct(r.total_return_pct)}</td>
+        <td class="text-end num">${fmtSignedPct(r.buy_and_hold_pct)}</td>
+        <td class="text-end num ${dCls}">${fmtSignedPct(r.diff_pct)}</td>
+        <td class="text-end num">${Number(r.win_rate_pct).toFixed(1)}%</td>
+        <td class="text-end num negative">${Number(r.max_drawdown_pct).toFixed(2)}%</td>
+        <td class="text-end num">${r.trades_count}</td>
+        <td class="text-end num" title="R/R: ${Number(r.risk_reward_ratio || 0).toFixed(2)} · Макс. убытков подряд: ${r.max_loss_streak ?? 0}">${Number(r.profit_factor).toFixed(2)}</td>
+        <td class="text-end">
+          <a href="/analysis/backtest/?ticker=${encodeURIComponent(r.ticker)}&market=${encodeURIComponent(r.market)}${stratParam}"
+             target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:0.74rem;border-radius:7px;">
+            График
+          </a>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  const errBox = document.getElementById('bbErrorsBox');
+  if (errors.length) {
+    errBox.textContent = 'Не удалось загрузить: ' + errors.map(e => `${e.ticker} (${e.market})`).join(', ');
+    errBox.classList.remove('d-none');
+  } else {
+    errBox.classList.add('d-none');
+  }
+
+  document.getElementById('bbContent').classList.remove('d-none');
 }
 
 function toggleCard(uid, header) {

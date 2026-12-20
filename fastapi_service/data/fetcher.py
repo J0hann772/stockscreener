@@ -3,6 +3,8 @@
 
 Использует Redis-кэш для ускорения повторных запросов.
 """
+from typing import Optional
+
 import pandas as pd
 import yfinance as yf
 
@@ -20,8 +22,8 @@ class DataFetcher:
         cache (RedisCache): экземпляр кэша Redis.
     """
 
-    def __init__(self):
-        self.cache: RedisCache = RedisCache()
+    def __init__(self, cache: Optional[RedisCache] = None):
+        self.cache: RedisCache = cache if cache is not None else RedisCache()
 
     def fetch(self, ticker: str, period: str = "12mo") -> pd.DataFrame:
         """
@@ -29,17 +31,6 @@ class DataFetcher:
 
         Сначала проверяет кэш Redis. Если данные есть — возвращает их.
         Если данных нет — скачивает через yfinance, сохраняет в кэш и возвращает.
-
-        Args:
-            ticker (str): тикер акции (например, "AAPL").
-            period (str, optional): период загрузки данных (по умолчанию "12mo").
-
-        Returns:
-            pd.DataFrame: исторические котировки с колонками:
-                    Open, High, Low, Close, Adj Close, Volume.
-
-        Raises:
-            ValueError: если данные не найдены для указанного тикера.
         """
         cached = self.cache.get(ticker, period)
         if cached is not None:
@@ -49,7 +40,8 @@ class DataFetcher:
             ticker,
             period=period,
             interval="1d",
-            progress=False)
+            progress=False,
+        )
 
         if data.empty:
             raise ValueError(f"No data for ticker {ticker}")

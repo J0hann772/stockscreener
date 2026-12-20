@@ -9,7 +9,7 @@ import logging.handlers
 import os
 from pathlib import Path
 
-LOGS_DIR = Path(__file__).resolve().parent.parent / 'logs'
+LOGS_DIR = Path(__file__).resolve().parent / 'logs'
 LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
@@ -53,6 +53,11 @@ def setup_logging() -> None:
     if not root.handlers:
         root.addHandler(console_handler)
         root.addHandler(file_handler)
+
+    # Приглушаем шумные DEBUG-логи сторонних библиотек
+    logging.getLogger("numba").setLevel(logging.WARNING)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def get_logger(name: str) -> logging.Logger:

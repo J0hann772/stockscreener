@@ -1,187 +1,96 @@
 <!DOCTYPE html>
-<html lang="ru" data-bs-theme="light">
+<html lang="ru" data-bs-theme="dark">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}MarketView{% endblock %}</title>
-    <!-- Применяем сохранённую тему до парсинга DOM -->
+    <title>{% block title %}StockScreener{% endblock %}</title>
+    <!-- Применяем сохранённую тему до парсинга DOM (по умолчанию — тёмная) -->
     <script>
         (function () {
-            var t = localStorage.getItem('theme');
-            if (t === 'dark') document.documentElement.setAttribute('data-bs-theme', 'dark');
+            var t = localStorage.getItem('ss_theme');
+            document.documentElement.setAttribute('data-bs-theme', t === 'light' ? 'light' : 'dark');
         })();
     </script>
-    {% load static%}
-    <link rel="stylesheet" href="{% static 'css/main.css' %}">
-    <!-- Bootstrap 5.3 (поддерживает тёмную тему) -->
+    {% load static %}
+    <!-- Шрифты: Inter + JetBrains Mono для тикеров -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Bootstrap 5.3 + Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-    <!-- Минимальные кастомные стили (для карточек и т.д.) -->
-    <style>
-        /* Базовые переопределения для тёмной темы */
-        body {
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .stat-card,
-        .form-card,
-        .strategy-card,
-        .card-dashboard {
-            background-color: var(--bs-body-bg);
-            border: 1px solid var(--bs-border-color);
-            border-radius: 24px;
-            padding: 1.25rem;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-        }
-
-        .user-avatar {
-            background: var(--bs-secondary-bg);
-            border-radius: 40px;
-            padding: 5px 12px;
-            font-weight: 500;
-            cursor: pointer;
-        }
-
-        .btn-primary-custom {
-            background: #0f172a;
-            border: none;
-            border-radius: 40px;
-            padding: 0.4rem 1.2rem;
-            font-weight: 500;
-            color: #ffffff !important;
-            text-decoration: none;
-        }
-
-        .btn-primary-custom:hover,
-        .btn-primary-custom:focus,
-        .btn-primary-custom:active {
-            background: #1e3a5f;
-            color: #ffffff !important;
-        }
-
-        .btn-outline-custom {
-            border: 1px solid var(--bs-border-color);
-            border-radius: 40px;
-            padding: 0.3rem 1rem;
-            font-weight: 500;
-            background: transparent;
-            color: var(--bs-body-color);
-        }
-
-        .btn-outline-custom:hover {
-            background: var(--bs-secondary-bg);
-        }
-
-        .stat-title {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.03em;
-            color: var(--bs-secondary-color);
-        }
-
-        .stat-value {
-            font-size: 1.8rem;
-            font-weight: 700;
-            color: var(--bs-body-color);
-        }
-
-        .positive {
-            color: #2c7a4d;
-        }
-
-        .negative {
-            color: #b91c1c;
-        }
-
-        .footer {
-            text-align: center;
-            font-size: 0.75rem;
-            color: var(--bs-secondary-color);
-            margin-top: 3rem;
-            padding: 1rem;
-        }
-
-        .table-custom {
-            background-color: var(--bs-body-bg);
-            border-radius: 24px;
-            overflow: hidden;
-        }
-
-        .table-custom th {
-            background-color: var(--bs-tertiary-bg);
-        }
-
-        @media (max-width: 768px) {
-            .stat-value {
-                font-size: 1.4rem;
-            }
-        }
-    </style>
+    <!-- Единая дизайн-система StockScreener (подключается ПОСЛЕ Bootstrap) -->
+    <link rel="stylesheet" href="{% static 'css/main.css' %}?v=20261219d">
     {% block extra_css %}{% endblock %}
 </head>
 
 <body>
     <nav class="navbar navbar-expand-lg sticky-top">
         <div class="container">
-            <a class="navbar-brand fw-bold" href="{% url 'index' %}" style="letter-spacing: -0.5px;">stockscreener</a>
+            <a class="navbar-brand" href="{% url 'index' %}">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="3" x2="7" y2="21"/>
+                        <rect x="4" y="8" width="6" height="8" rx="1" fill="currentColor" opacity="0.28"/>
+                        <line x1="17" y1="5" x2="17" y2="19"/>
+                        <rect x="14" y="9" width="6" height="6" rx="1" fill="currentColor"/>
+                    </svg>
+                </span>
+                <span>StockScreener</span>
+            </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
                     {% if user.is_authenticated %}
                     <li class="nav-item"><a class="nav-link" href="{% url 'ticker_list' %}">Мои тикеры</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'stocks_search' %}">Акции</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'strategy_list' %}">Стратегии</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'analysis_run' %}">Анализ</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'analysis_run' %}" title="Проверить весь список акций по стратегии прямо сейчас">Скринер</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'analysis_backtest' %}">Бэктест</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'analysis_charts' %}">Графики</a></li>
                     {% endif %}
                 </ul>
 
-                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center">
-                    <!-- Выпадающее меню инфо (знак вопроса) -->
+                <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center gap-1">
                     <li class="nav-item dropdown d-flex align-items-center">
                         <a class="nav-link" href="#" id="opportunitiesDropdown" role="button" data-bs-toggle="dropdown"
-                            aria-expanded="false">
-                            <i class="bi bi-question-circle fs-5 text-secondary"></i>
+                            aria-expanded="false" title="Справка">
+                            <i class="bi bi-question-circle fs-5"></i>
                         </a>
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="opportunitiesDropdown">
-                            <li><a class="dropdown-item" href="{% url 'howto' %}"><i class="bi bi-book me-2"></i>Как
-                                    начать</a></li>
+                            <li><a class="dropdown-item" href="{% url 'howto' %}"><i class="bi bi-book me-2"></i>Как начать</a></li>
                         </ul>
                     </li>
 
-                    <!-- Переключатель тёмной темы -->
                     <li class="nav-item">
-                        <button id="themeToggle" class="btn btn-link nav-link" style="border: none; background: none;">
-                            <i class="bi bi-moon-stars" id="themeIcon"></i>
+                        <button id="themeToggle" class="btn btn-link nav-link" style="border: none; background: none;" title="Переключить тему">
+                            <i class="bi bi-sun" id="themeIcon"></i>
                         </button>
                     </li>
 
-                    <!-- Профиль / Вход -->
                     {% if user.is_authenticated %}
-                    <li class="nav-item dropdown">
+                    <li class="nav-item dropdown ms-1">
                         <div class="user-avatar dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-person-circle"></i> {{ user.username }}
+                            <i class="bi bi-person-circle me-1"></i>{{ user.username }}
                         </div>
                         <ul class="dropdown-menu dropdown-menu-end">
-                            <li><a class="dropdown-item" href="{% url 'profile' %}">Профиль</a></li>
-                            <li>
-                                <hr class="dropdown-divider">
-                            </li>
+                            <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-sliders me-2"></i>Профиль</a></li>
+                            <li><hr class="dropdown-divider"></li>
                             <li>
                                 <form action="{% url 'logout' %}" method="post" style="display: inline;">
                                     {% csrf_token %}
-                                    <button type="submit" class="dropdown-item">Выйти</button>
+                                    <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>Выйти</button>
                                 </form>
                             </li>
                         </ul>
                     </li>
                     {% else %}
-                    <li class="nav-item">
-                        <a href="{% url 'login' %}" class="btn btn-outline-custom me-2">Войти</a>
-                        <a href="{% url 'register' %}" class="btn btn-primary-custom">Регистрация</a>
+                    <li class="nav-item d-flex align-items-center gap-2 ms-1">
+                        <a href="{% url 'login' %}" class="btn-pill-ghost">Войти</a>
+                        <a href="{% url 'register' %}" class="btn-pill-blue">Начать</a>
                     </li>
                     {% endif %}
                 </ul>
@@ -189,34 +98,141 @@
         </div>
     </nav>
 
-    <main class="container py-4">
+    <main class="{% block main_class %}container py-4{% endblock %}">
         {% block content %}{% endblock %}
     </main>
-    <footer>
-        © 2026 Все права защищены
+
+    <footer class="fx-footer">
+        <div class="container" style="max-width:1180px;">
+            <div class="row g-4">
+                <div class="col-lg-3 col-md-12">
+                    <div class="fx-footer-brand mb-2" style="font-size:0.88rem; letter-spacing:0.06em; opacity:0.85;">StockScreener</div>
+                    <div class="small" style="color:var(--footer-text);">© 2026 StockScreener</div>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="fx-footer-col-title">Платформа</div>
+                    <ul class="fx-footer-links">
+                        <li><a class="fx-footer-link" href="{% url 'ticker_list' %}">Мои тикеры</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'stocks_search' %}">Поиск акций</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'strategy_list' %}">Стратегии</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'analysis_run' %}">Скринер</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'analysis_backtest' %}">Бэктест</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'analysis_charts' %}">Графики</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="fx-footer-col-title">Аккаунт</div>
+                    <ul class="fx-footer-links">
+                        {% if user.is_authenticated %}
+                        <li><a class="fx-footer-link" href="{% url 'profile' %}">Профиль</a></li>
+                        {% else %}
+                        <li><a class="fx-footer-link" href="{% url 'login' %}">Войти</a></li>
+                        <li><a class="fx-footer-link" href="{% url 'register' %}">Регистрация</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-2">
+                    <div class="fx-footer-col-title">Справка</div>
+                    <ul class="fx-footer-links">
+                        <li><a class="fx-footer-link" href="{% url 'howto' %}">Как начать</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-6 col-md-3 col-lg-3">
+                    <div class="fx-footer-col-title">Данные</div>
+                    <ul class="fx-footer-links">
+                        <li><span class="fx-footer-link" style="cursor:default;">MOEX ISS API (РФ · TQBR)</span></li>
+                        <li><span class="fx-footer-link" style="cursor:default;">Yahoo Finance (US)</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="fx-legal-block">
+                <div>
+                    <span class="fx-legal-title">Программное обеспечение и аналитика</span>
+                    StockScreener предоставляет инструменты технического скрининга и визуализации графиков, не является брокером и не исполняет торговые поручения.
+                </div>
+                <div>
+                    <span class="fx-legal-title">Торговые риски</span>
+                    Торговля на финансовых рынках сопряжена с риском потери капитала. Информация на сайте не является индивидуальной инвестиционной рекомендацией (ИИР).
+                </div>
+                <div>
+                    <span class="fx-legal-title">Исторические данные</span>
+                    Котировки получены из открытых источников (MOEX ISS API, Yahoo Finance) и могут иметь задержку; прошлые результаты не гарантируют будущей доходности.
+                </div>
+            </div>
+        </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{% static 'js/main.js' %}?v=20261219c"></script>
 
-    <script src="{% static 'js/main.js' %}"></script>
-    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">
         <div id="toastContainer" class="toast-container"></div>
     </div>
     {% block extra_js %}{% endblock %}
 
     <script>
-        // Подсвечиваем активную ссылку навбара по текущему URL
         (function () {
             const path = window.location.pathname;
             document.querySelectorAll('.navbar-nav .nav-link').forEach(function (link) {
                 const href = link.getAttribute('href');
                 if (!href || href === '#') return;
-                // Точное совпадение пути
                 if (path === href) {
                     link.classList.add('nav-active');
                 }
             });
+
+            // Глобальный неблокирующий трекер фонового скринера
+            {% if user.is_authenticated %}
+            const KEY = 'ss_active_screener_task';
+            const RUN_PATH = "{% url 'analysis_run' %}";
+            const STATUS_URL = "{% url 'analysis_api_status' %}";
+            if (path === RUN_PATH) return;
+
+            function checkBgTask() {
+                let saved;
+                try {
+                    const raw = localStorage.getItem(KEY);
+                    if (!raw) return;
+                    saved = JSON.parse(raw);
+                } catch (e) { return; }
+                if (!saved || !saved.taskId) return;
+
+                const csrf = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || '';
+                fetch(STATUS_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf },
+                    body: JSON.stringify({ task_id: saved.taskId, strategy_id: saved.strategyId }),
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) { localStorage.removeItem(KEY); return; }
+                    if (data.status === 'pending') {
+                        setTimeout(checkBgTask, 3000);
+                    } else if (data.status === 'completed') {
+                        localStorage.removeItem(KEY);
+                        const box = document.getElementById('toastContainer');
+                        if (!box) return;
+                        const el = document.createElement('div');
+                        el.className = 'toast align-items-center text-bg-success border-0 show';
+                        el.setAttribute('role', 'alert');
+                        el.innerHTML = `<div class="d-flex align-items-center"><div class="toast-body">` +
+                            `Скринер готов («${data.strategy_name}»): ${data.tickers_matched} из ${data.tickers_analyzed}. ` +
+                            `<a href="${RUN_PATH}" class="text-white fw-semibold text-decoration-underline ms-1">Открыть</a>` +
+                            `</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+                        box.appendChild(el);
+                        setTimeout(() => el.remove(), 9000);
+                    }
+                })
+                .catch(() => {});
+            }
+            checkBgTask();
+            {% endif %}
         })();
     </script>
 </body>

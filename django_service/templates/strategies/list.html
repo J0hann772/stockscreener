@@ -1,29 +1,225 @@
 {% extends "base.html" %}
-{% block title %}Стратегии{% endblock %}
+{% block title %}Стратегии | StockScreener{% endblock %}
+
+{% block extra_css %}
+<style>
+.sl-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.25rem 1.3rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.16s ease, transform 0.16s ease;
+    overflow: hidden;
+}
+
+.sl-card:hover {
+    border-color: rgba(29, 111, 242, 0.35);
+    transform: translateY(-2px);
+}
+
+.sl-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary, #f1f5f9);
+    letter-spacing: -0.01em;
+    margin-bottom: 0.2rem;
+    word-break: break-word;
+}
+
+.sl-date {
+    font-size: 0.74rem;
+    color: #64748b;
+    margin-bottom: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.sl-desc {
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+    margin-bottom: 0.9rem;
+    flex-grow: 1;
+}
+
+.sl-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+}
+
+.sl-chip {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.18rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #94a3b8;
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.sl-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    flex-wrap: wrap;
+}
+
+.sl-btn {
+    height: 34px;
+    padding: 0 0.8rem;
+    border-radius: 9px;
+    font-size: 0.79rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    text-decoration: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    white-space: nowrap;
+}
+
+.sl-btn-primary {
+    background: rgba(29, 111, 242, 0.16);
+    border-color: rgba(29, 111, 242, 0.4);
+    color: #60a5fa;
+}
+
+.sl-btn-primary:hover {
+    background: #1d6ff2;
+    border-color: #1d6ff2;
+    color: #ffffff;
+}
+
+.sl-btn-ghost {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.1);
+    color: #cbd5e1;
+}
+
+.sl-btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.2);
+    color: #ffffff;
+}
+
+.sl-btn-icon {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    color: #94a3b8;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.14s ease;
+}
+
+.sl-btn-icon:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: #f8fafc;
+}
+
+.sl-btn-del {
+    border-color: rgba(239, 68, 68, 0.24);
+    background: rgba(239, 68, 68, 0.07);
+    color: #f87171;
+}
+
+.sl-btn-del:hover {
+    background: rgba(239, 68, 68, 0.18);
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fca5a5;
+}
+
+.sl-icons-right {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.sl-empty {
+    background: var(--card-bg);
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    color: var(--text-muted);
+}
+</style>
+{% endblock %}
+
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h3>Мои стратегии</h3>
-    <a href="{% url 'strategy_create' %}" class="btn btn-primary-custom">+ Создать стратегию</a>
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1" style="letter-spacing:-0.02em;">Мои стратегии</h3>
+        <div class="small" style="color:var(--text-muted);">
+            Запускайте их в Бэктесте на истории или проверяйте весь список акций в Скринере
+        </div>
+    </div>
+    <a href="{% url 'strategy_create' %}" class="btn-pill-blue">
+        <i class="bi bi-plus-lg"></i>Создать стратегию
+    </a>
 </div>
-<div class="row">
+
+<div class="row g-3">
     {% for strategy in strategies %}
-    <div class="col-md-6 col-lg-4 mb-4">
-        <div class="strategy-card">
-            <h5>{{ strategy.name }}</h5>
-            <div class="text-muted small mb-2">{{ strategy.created_at|date:"d.m.Y" }}</div>
-            <p class="small">{{ strategy.description|default:"Нет описания"|truncatechars:80 }}</p>
-            <div class="d-flex gap-2 mt-3">
-                <a href="{% url 'analysis_run' %}?strategy={{ strategy.id }}" class="btn btn-sm btn-outline-custom">Анализировать</a>
-                <a href="{% url 'strategy_edit' strategy.id %}" class="btn btn-sm btn-outline-secondary">Редактировать</a>
-                <form action="{% url 'strategy_delete' strategy.id %}" method="post" style="display:inline;">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-sm btn-outline-danger">Удалить</button>
-                </form>
+    <div class="col-12 col-md-6 col-xl-4">
+        <div class="sl-card">
+            <div class="sl-title">{{ strategy.name }}</div>
+            <div class="sl-date">{{ strategy.created_at|date:"d.m.Y" }}</div>
+            <div class="sl-desc">{{ strategy.description|default:"Без описания"|truncatechars:120 }}</div>
+
+            <div class="sl-meta">
+                <span class="sl-chip">
+                    <i class="bi bi-sliders me-1"></i>Условий: {{ strategy.conditions.all|length }}
+                </span>
+            </div>
+
+            <div class="sl-actions">
+                <a href="{% url 'analysis_backtest' %}?strategy={{ strategy.id }}" class="sl-btn sl-btn-primary">
+                    <i class="bi bi-graph-up"></i>Бэктест
+                </a>
+                <a href="{% url 'analysis_run' %}?strategy={{ strategy.id }}" class="sl-btn sl-btn-ghost">
+                    <i class="bi bi-search"></i>Скринер
+                </a>
+                <div class="sl-icons-right">
+                    <a href="{% url 'strategy_edit' strategy.id %}" class="sl-btn-icon" title="Редактировать">
+                        <i class="bi bi-pencil"></i>
+                    </a>
+                    <form action="{% url 'strategy_delete' strategy.id %}" method="post" class="m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="sl-btn-icon sl-btn-del" title="Удалить">
+                            <i class="bi bi-trash3"></i>
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
     {% empty %}
-    <div class="col-12">Нет стратегий. <a href="{% url 'strategy_create' %}">Создать первую</a></div>
+    <div class="col-12">
+        <div class="sl-empty">
+            <div class="fw-semibold text-white mb-1">Пока нет ни одной стратегии</div>
+            <div class="small mb-3">Создайте свою первую стратегию из готового шаблона за 10 секунд.</div>
+            <a href="{% url 'strategy_create' %}" class="btn-pill-blue">
+                <i class="bi bi-plus-lg"></i>Создать первую
+            </a>
+        </div>
+    </div>
     {% endfor %}
 </div>
 {% endblock %}
