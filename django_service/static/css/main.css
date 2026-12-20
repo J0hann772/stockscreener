@@ -23,6 +23,7 @@ main.container {
 /* ── Dark Theme (Obsidian / FX-inspired Primary) ──────────────────────────── */
 :root,
 [data-bs-theme="dark"] {
+    color-scheme: dark;
     --bg-body: #04060c;
     --surface-1: #0b0e14;
     --surface-2: #121722;
@@ -60,6 +61,7 @@ main.container {
 
 /* ── Light Theme ───────────────────────────────────────────────────────────── */
 [data-bs-theme="light"] {
+    color-scheme: light;
     --bg-body: #f6f8fc;
     --surface-1: #ffffff;
     --surface-2: #eef2f7;
@@ -93,6 +95,56 @@ main.container {
     --bs-secondary-bg: #eef2f7;
     --bs-tertiary-bg: #f8fafc;
     --bs-secondary-color: #64748b;
+}
+
+/* ── Кастомные скроллбары (Obsidian / Светлая тема) ────────────────────────── */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+    }
+
+    [data-bs-theme="light"] * {
+        scrollbar-color: rgba(15, 23, 42, 0.24) transparent;
+    }
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.26);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.46);
+}
+
+::-webkit-scrollbar-thumb:active {
+    background-color: rgba(59, 130, 246, 0.65);
+}
+
+::-webkit-scrollbar-corner,
+::-webkit-scrollbar-button {
+    display: none;
+    background: transparent;
+}
+
+[data-bs-theme="light"] ::-webkit-scrollbar-thumb {
+    background-color: rgba(15, 23, 42, 0.2);
+}
+
+[data-bs-theme="light"] ::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(15, 23, 42, 0.36);
 }
 
 /* ── Типографика и финансовые числа ────────────────────────────────────────── */
